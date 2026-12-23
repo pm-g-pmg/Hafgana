@@ -21,6 +21,15 @@ data class Settings(
     val intervalMin: Int = 5,
     val monitoring: Boolean = true,
     val sort: Sort = Sort.SMART,
+    /** Further places to be alerted about besides home and GPS (ids from places.tsv), e.g. work or school. */
+    val watched: List<String> = emptyList(),
+    /** No alert sound from Friday before sunset until Saturday night; the events wait silently in the list. */
+    val shabbatQuiet: Boolean = false,
+    /** Hours (0-23, Israel time) between which alerts are silent; null = off. */
+    val quietFrom: Int? = null,
+    val quietTo: Int? = null,
+    /** Reasons the user does not want to be alerted about. */
+    val mutedReasons: Set<Reason> = emptySet(),
     val xNotifications: Boolean = false,
     val xToken: String = "",
     val xDailyCap: Int = 100,
