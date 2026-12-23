@@ -62,7 +62,7 @@ object Merger {
             if (i < 0) { if (e.date == null) { if (e.tense == Tense.UNKNOWN && e.placeId != null && e.placeId != Places.NATIONWIDE) out += e } else if (e.placeId != null || e.roads.isNotEmpty() || e.time != null || e.tense == Tense.FUTURE) out += e } else out[i] = join(out[i], e)
         }
         val cutoff = now.toEpochMilli() - 3 * 24 * ProtestEvent.HOUR
-        return out.filter { it.lastReport > cutoff || (it.start?.isAfter(now) ?: false) || (it.localDate?.let { d -> d >= now.atZone(ISRAEL).toLocalDate() } ?: false) }
+        return out.distinctBy { it.id }.filter { it.lastReport > cutoff || (it.start?.isAfter(now) ?: false) || (it.localDate?.let { d -> d >= now.atZone(ISRAEL).toLocalDate() } ?: false) }
     }
 }
 

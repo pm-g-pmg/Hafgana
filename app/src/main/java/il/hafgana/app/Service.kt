@@ -29,7 +29,7 @@ class App : Application() {
 
 /** Woken by the alarm, by a reboot and by an app update. */
 class WakeReceiver : BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) { if (Store.get(c).settings.value.monitoring) ScanService.start(c) }
+    override fun onReceive(c: Context, i: Intent) { val s = Store.get(c).settings.value; if (s.onboarded && s.monitoring) ScanService.start(c) }
 }
 
 class ScanService : Service() {
