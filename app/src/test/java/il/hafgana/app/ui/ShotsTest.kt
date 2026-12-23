@@ -1,0 +1,107 @@
+package il.hafgana.app.ui
+
+import android.net.ConnectivityManager
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.Density
+import il.hafgana.app.*
+import il.hafgana.app.State
+import il.hafgana.engine.*
+import org.junit.*
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Draws every screen into build/shots so that a person can look at them; each also checks that the right content is there. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w400dp-h860dp-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ShotsTest {
+    @get:Rule val rule = createAndroidComposeRule<androidx.activity.ComponentActivity>()
+    private val store get() = Store.get(rule.activity)
+    private val opened = mutableStateOf<String?>(null)
+
+    @Before fun reset() { store.edit { Settings(homeCity = "bnei_brak", onboarded = true) }; store.update { State() }; store.scanning.value = false; opened.value = null }
+
+    private fun show(events: List<ProtestEvent>, font: Float = 1f) {
+        val health = Catalog.feeds.mapIndexed { i, f -> f.id to if (i % 9 == 4) Health(false, 0, if (i % 2 == 0) "HTTP 403" else "timeout", Sample.now.toEpochMilli()) else Health(true, 3 + i % 20, null, Sample.now.toEpochMilli()) }.toMap()
+        store.update { State(events = events, lastScan = System.currentTimeMillis() - 130_000, health = health) }
+        start(font)
+    }
+    private fun start(font: Float = 1f) = rule.setContent {
+        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, font)) { Root(store, opened) }
+    }
+    private fun shot(name: String) { rule.waitForIdle(); Shots.take(name) }
+    private fun tab(name: String) = rule.onNode(hasText(name) and hasClickAction() and SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Selected)).performClick()
+    private fun down(text: String) = rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(text, substring = true))
+
+    private fun tour(suffix: String, he: Boolean, font: Float = 1f) {
+        store.edit { it.copy(hebrew = he, watched = listOf("haifa", "jerusalem"), quietFrom = 23, quietTo = 7, mutedReasons = setOf(Reason.LABOUR), xNotifications = true) }
+        show(Sample.several, font); shot("events_$suffix")
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToIndex(9); shot("events_more_$suffix")
+        opened.value = Sample.geha.id; shot("detail_live_$suffix"); down(if (he) "דיווחים (" else "Reports ("); shot("detail_reports_$suffix")
+        opened.value = Sample.several[1].id; shot("detail_upcoming_$suffix"); opened.value = null
+        tab(if (he) "מפה" else "Map"); shot("map_$suffix")
+        tab(if (he) "מקורות" else "Sources"); shot("sources_$suffix")
+        tab(if (he) "הגדרות" else "Settings"); shot("settings_1_$suffix")
+        rule.onNodeWithText(if (he) "אמינות מינימלית" else "Minimum reliability").performScrollTo(); shot("settings_2_$suffix")
+        rule.onNodeWithText(if (he) "באיזו תדירות" else "How often").performScrollTo(); shot("settings_3_$suffix")
+        rule.onNodeWithText(if (he) "מתקדם: מפתח X בתשלום" else "Advanced: paid X key").performScrollTo().performClick(); rule.waitForIdle()
+        rule.onNodeWithText(if (he) "אודות" else "About").performScrollTo(); shot("settings_4_$suffix")
+        store.edit { it.copy(onboarded = false) }; shot("onboarding_$suffix")
+    }
+
+    @Test fun light() = tour("en", false)
+    @Test fun hebrew() = tour("he", true)
+    @Test @Config(qualifiers = "w400dp-h860dp-night-xhdpi") fun dark() = tour("dark", false)
+    @Test @Config(qualifiers = "w400dp-h860dp-night-xhdpi") fun darkHebrew() = tour("dark_he", true)
+    @Test fun largeText() = tour("font15", false, 1.5f)
+    @Test fun largeTextHebrew() = tour("font15_he", true, 1.5f)
+    @Test @Config(qualifiers = "w320dp-h568dp-xhdpi") fun smallPhone() = tour("small", false, 1.3f)
+    @Test @Config(qualifiers = "w860dp-h400dp-land-xhdpi") fun landscape() { show(Sample.several); shot("events_land"); tab("Map"); shot("map_land"); opened.value = Sample.geha.id; shot("detail_land") }
+
+    @Test fun manyEvents() {
+        show(Sample.many); shot("many_top"); down("56 places at the same time"); shot("many_group")
+        rule.onNodeWithText("Show all 56 places").performClick(); shot("many_open")
+        rule.onNodeWithContentDescription("Place, organiser or road").performTextInput("haifa"); shot("search")
+        rule.onNodeWithText("Horev Center, Haifa").assertExists(); rule.onAllNodesWithText("Kaplan St", substring = true).assertCountEquals(0)
+        rule.onNodeWithContentDescription("Place, organiser or road").performTextReplacement("zzzz"); rule.onNodeWithText("Nothing matches").assertIsDisplayed(); shot("empty_no_match")
+        rule.onNodeWithText("Clear search and filters").performClick()
+        tab("Map"); shot("map_many"); repeat(3) { rule.onNodeWithContentDescription("Zoom in").performClick(); rule.waitForIdle() }; shot("map_many_zoom")
+        store.edit { it.copy(hebrew = true) }; shot("map_many_he")
+    }
+
+    @Test fun mapCard() {
+        show(Sample.several); tab("Map")
+        rule.onNode(hasContentDescription("Horev Center, Haifa", substring = true)).performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Horev Center, Haifa").assertIsDisplayed(); shot("map_card")
+    }
+
+    @Test fun filterSheet() {
+        show(Sample.many); rule.onNodeWithContentDescription("Filters").performClick(); rule.waitForIdle(); shot("filters")
+        rule.onNode(hasText("March") and hasClickAction()).performClick(); rule.onNode(hasText("Vigil") and hasClickAction()).performClick(); shot("filters_on")
+        rule.onNodeWithText("Show 2 events").performClick(); rule.waitForIdle(); shot("filters_active")
+        rule.onNodeWithContentDescription("Filters, 2 active").assertExists()
+    }
+
+    @Test fun sortMenuAndPicker() {
+        show(Sample.several); rule.onNodeWithText("Sort: Smart").performClick(); rule.waitForIdle(); shot("sort_menu")
+        rule.onNode(hasText("Nearest") and hasClickAction()).performClick(); rule.waitForIdle(); shot("sort_nearest")
+        tab("Settings"); rule.onNodeWithText("Add a place").performScrollTo().performClick(); rule.waitForIdle(); shot("picker")
+    }
+
+    @Test fun emptyFirstScan() { store.scanning.value = true; start(); rule.onNodeWithText("First check under way").assertIsDisplayed(); shot("empty_first_scan") }
+    @Test fun emptyNothingFound() { show(emptyList()); rule.onNodeWithText("No demonstrations known right now").assertIsDisplayed(); shot("empty_none"); tab("Map"); shot("empty_map") }
+    @Test fun emptyUnreachable() { store.update { State(health = mapOf("a1" to Health(false, 0, "HTTP 503", 1))) }; start(); rule.onNodeWithText("No source could be reached").assertIsDisplayed(); shot("empty_unreachable") }
+    @Test fun offline() {
+        shadowOf(rule.activity.getSystemService(ConnectivityManager::class.java)).setActiveNetworkInfo(null)
+        start(); rule.onNodeWithText("No internet connection").assertIsDisplayed(); shot("empty_offline")
+        store.update { State(events = Sample.several, lastScan = System.currentTimeMillis() - 5_000_000) }; rule.waitForIdle(); shot("offline_with_events")
+    }
+    @Test fun noHomeAndNotChecking() { store.edit { it.copy(homeCity = null, monitoring = false) }; show(Sample.several); rule.onNodeWithText("Automatic checking is off").assertIsDisplayed(); shot("notices") }
+    @Test fun emptyDarkHebrew() { store.edit { it.copy(hebrew = true) }; store.scanning.value = true; start(1.5f); shot("empty_first_scan_he_font15") }
+}

@@ -1,8 +1,6 @@
 package il.hafgana.app
 
 import android.app.NotificationManager
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -16,7 +14,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
@@ -92,20 +89,23 @@ class AppTest {
         assertEquals(Status.LIVE, x.status(java.time.Instant.now())); assertEquals("X: Reporter", x.sources[0].outlet)
     }
 
-    private fun shot(name: String) {
-        rule.waitForIdle()
-        val v = rule.activity.window.decorView
-        val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.draw(Canvas(b))
-        File("build/shots").apply { mkdirs() }.resolve("$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
-    }
+    private fun shot(name: String) { rule.waitForIdle(); il.hafgana.app.ui.Shots.take(name) }
 
     @Test fun screens() {
         scan()
         val opened = mutableStateOf<String?>(null)
         rule.setContent { Root(store, opened) }
-        rule.onNodeWithText("Geha interchange (Rd 4)").assertIsDisplayed(); rule.onAllNodesWithText("Live now").assertCountEquals(2) // sort chip and card badge
+        val geha = store.state.value.events.single { it.placeId == "geha" }.id
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Demonstration · Hostages"))
+        rule.onNodeWithText("Horev Center, Haifa").assertIsDisplayed()
+        rule.onNode(hasScrollToNodeAction()).performScrollToIndex(0)
+        rule.onAllNodesWithText("Live now").assertCountEquals(2) // summary tile and section heading
+        // Named in the summary as the nearest live event, and again on its own card.
+        rule.onNode(hasText("Nearest live event") and hasText("Geha interchange (Rd 4)", substring = true)).assertIsDisplayed()
+        rule.onNode(hasText("Geha interchange (Rd 4)")).assertIsDisplayed()
         shot("events_en")
-        rule.onNodeWithText("Geha interchange (Rd 4)").performClick(); rule.onNodeWithText("Declared illegal by police").assertExists(); shot("detail_en")
+        rule.onNode(hasText("Geha interchange (Rd 4)")).performClick(); assertEquals(geha, opened.value)
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Declared illegal by police")); rule.onNodeWithText("Declared illegal by police").assertIsDisplayed(); shot("detail_en")
         opened.value = null; store.edit { it.copy(hebrew = true) }; shot("events_he")
         rule.onNodeWithText("מקורות").performClick(); shot("sources_he"); store.edit { it.copy(hebrew = false) }
         rule.onNodeWithText("Settings").performClick(); rule.onNodeWithText("Read X notifications").performScrollTo(); shot("settings_en")
