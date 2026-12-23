@@ -6,3 +6,4 @@ dependencies {
     implementation("org.jsoup:jsoup:1.18.3")
     testImplementation(kotlin("test-junit"))
 }
+tasks.test { inputs.property("live", System.getenv("HAFGANA_LIVE") ?: "") }

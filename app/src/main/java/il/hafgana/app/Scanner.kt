@@ -25,6 +25,10 @@ class Scanner(private val store: Store, cacheDir: File, private val feeds: List<
     private val failures = ConcurrentHashMap<String, Int>()
     private val skip = ConcurrentHashMap<String, Int>()
 
+    /** Highest post number seen per Telegram channel, so that only newer posts are downloaded. */
+    private val lastPost = ConcurrentHashMap<String, Long>()
+    private var lastDeep = 0L
+
     data class Result(val fresh: List<ProtestEvent>, val ok: Int, val failed: Int)
 
     suspend fun scan(force: Boolean = false): Result? {
@@ -37,8 +41,9 @@ class Scanner(private val store: Store, cacheDir: File, private val feeds: List<
 
     private suspend fun run(force: Boolean): Result = coroutineScope {
         val now = Instant.now()
+        val deep = force || now.toEpochMilli() - lastDeep > ProtestEvent.HOUR
         val gate = Semaphore(8)
-        val google = Semaphore(2)
+        val google = Semaphore(4)
         val health = ConcurrentHashMap<String, Health>()
         val posts = feeds.map { f ->
             async {
@@ -47,10 +52,12 @@ class Scanner(private val store: Store, cacheDir: File, private val feeds: List<
                 (if (f.kind == Kind.GOOGLE) google else gate).withPermit {
                     if (f.kind == Kind.GOOGLE) delay(Random.nextLong(100, 500))
                     try {
-                        val list = Parsers.parse(get(f.url), f)
+                        val list = Parsers.parse(get(f.url(deep, lastPost[f.id])), f)
+                        val incremental = !deep && lastPost[f.id] != null
+                        if (f.kind == Kind.TELEGRAM) list.mapNotNull { it.url.substringAfterLast('/').toLongOrNull() }.maxOrNull()?.let { lastPost[f.id] = it }
                         failures.remove(f.id); skip.remove(f.id)
                         // A page that loads but holds nothing readable is a failure for direct feeds; an empty search result is normal.
-                        health[f.id] = if (list.isEmpty() && f.kind != Kind.GOOGLE) Health(false, 0, "No readable posts", now.toEpochMilli()) else Health(true, list.size, null, now.toEpochMilli())
+                        health[f.id] = if (list.isEmpty() && f.kind != Kind.GOOGLE && !incremental) Health(false, 0, "No readable posts", now.toEpochMilli()) else Health(true, list.size, null, now.toEpochMilli())
                         list
                     } catch (e: CancellationException) { throw e } catch (e: Exception) {
                         val n = (failures[f.id] ?: 0) + 1
@@ -67,6 +74,7 @@ class Scanner(private val store: Store, cacheDir: File, private val feeds: List<
         store.update { it.copy(events = Merger.merge(it.events, fresh, now), health = it.health + health,
             // Only a scan that reached something counts as a scan.
             lastScan = if (health.values.any { h -> h.ok }) now.toEpochMilli() else it.lastScan) }
+        if (deep && health.values.any { it.ok }) lastDeep = now.toEpochMilli()
         Result(fresh, health.values.count { it.ok }, health.values.count { !it.ok })
     }
 

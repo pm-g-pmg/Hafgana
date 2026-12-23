@@ -118,4 +118,33 @@ class EngineTest {
         assertTrue(Places.all.all { it.lat in 29.4..33.4 && it.lon in 34.2..35.9 }); assertEquals(Places.all.size, Places.all.map { it.id }.toSet().size)
         assertTrue(Places.all.all { it.cityId == null || Places[it.cityId] != null })
     }
+
+    // Headlines seen on 23 December 2026
+    @Test fun realCommentaryIsNoEvent() {
+        val m = Merger.merge(emptyList(), listOf("Spain pulls out of Eurovision 2027 in protest over Israel's participation", "רכבת ישראל הגישה תלונה בגין הפעלת בלמי החירום שלא לצורך בהפגנה במוצ\"ש",
+            "Supreme Court President: Right to Protest Is a Fundamental Right", "נצרת: רחובות ייחסמו לקראת תהלוכת חג המולד, עשרות שוטרים ייפרסו",
+            "סגן השר שפר במליאה: \"המשטרה מחויבת לאפשר חופש מחאה\"", "What the media is missing about Israel's right-wing protests").flatMap(::ex), noon)
+        assertEquals(emptyList(), m.map { it.sources[0].snippet })
+    }
+    @Test fun realCityList() {
+        val e = ex("נהגים שימו לב: הפגנות בחמישי (24.12) ברחובות, ראשון לציון, ירושלים, אשקלון ובמוקדים נוספים")
+        assertEquals(setOf("rehovot", "rishon", "jerusalem", "ashkelon"), e.map { it.placeId }.toSet()); assertTrue(e.all { it.date == "2026-12-24" })
+    }
+    @Test fun realReportsJoin() {
+        val m = Merger.merge(emptyList(), ex("שבוע שלישי ברציפות: הפגנת הימין בקפלן תתקיים במוצ\"ש") + ex("לקראת ההפגנה בקפלן: היערכות המשטרה") + ex("הפגנה נגד הממשלה תתקיים במוצ\"ש בצומת קפלן"), noon)
+        assertEquals(1, m.size); assertEquals("2026-12-26", m[0].date); assertEquals(3, m[0].sources.size)
+    }
+    @Test fun realBlockNow() {
+        assertEquals(Status.LIVE, one("ירושלים חסומה הערב בהפגנות הימין").status(noon))
+        assertEquals(Status.LIVE, one("Police: Protesters blocking entrance to Jerusalem near Chords Bridge").status(noon))
+        val r = one("Haredi Protesters Block Route 4, Set Fire to Tree Over Military Deserter's Arrest"); assertEquals(listOf("4"), r.roads); assertEquals(Status.LIVE, r.status(noon))
+    }
+    @Test fun ownChannelIsNotConfirmation() {
+        val m = Merger.merge(emptyList(), Extractor.extract(post("הפגנה הערב בחיפה", outlet = "ynet")) + Extractor.extract(post("הפגנה הערב בחיפה", outlet = "ynet Telegram")), noon)
+        assertEquals(1, m.single().outlets)
+    }
+    @Test fun realUndatedFlash() {
+        val e = Merger.merge(emptyList(), ex("תיעוד מההתפרעויות באופקים: מפגינים נגד הממשלה הציתו פחים"), noon).single()
+        assertEquals(Status.UNKNOWN, e.status(noon)); assertFalse(Ranker.shouldAlert(e, null, null, Confidence.LOW, noon))
+    }
 }

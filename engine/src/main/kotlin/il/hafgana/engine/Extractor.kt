@@ -14,14 +14,14 @@ object Extractor {
 
     private val protest = rx("$W(הפגנ(ה|ת|ות)|מפגינ(ים|ות)|מוחים|מחאה|מחאת|מחאות|יפגינו|להפגין|הפגינו|משמר(ת|ות) מחאה|תהלוכ(ה|ת)|צעד(ה|ת)|עצר(ת|ות)|שביתה|שיירת)(?![א-ת])|\\b(protest(s|ers|ing)?|demonstrat(ion|ions|ors|ing)|rally|sit-in|general strike)\\b")
     private val blocked = rx("$W(חסימ(ה|ת|ות)|חוסמ(ים|ות)|חסמו|נחסמ?(ה|ו)?|נחסם|חסו(ם|מה|מים)|יחסמו|לחסום)(?![א-ת])|\\bblock(ed|ing)? (the )?(road|highway|route|junction|traffic)")
-    private val notGathering = rx("העצרת הכללית|עצרת (ה)?או\"ם|עצרת (ה)?זיכרון|עצרת (ה)?זכרון|שביתת רעב|שביתת אש|הפגנת (יכולת|כוח|עליונות|כדורגל)|הפגנתי|מכתב מחאה|קול מחאה|הצבעת מחאה|protest vote|protest song")
-    private val abroad = rx("$W(לונדון|פריז|ביירות|טהרן|איראן|ניו יורק|וושינגטון|ברלין|אמסטרדם|לבנון|טורקיה|איסטנבול|מדריד|ברצלונה|רומא|סידני|אוסטרליה|קולומביה|הרווארד|קהיר|עמאן|גאורגיה|סרביה|צרפת|בריטניה|גרמניה|ספרד|ארה\"ב|אוקראינה|רוסיה)(?![א-ת])|\\b(london|paris(?! square)|beirut|tehran|iran|new york|washington|berlin|amsterdam|lebanon|istanbul|madrid|sydney|australia|columbia)\\b")
-    private val nationwide = rx("ברחבי הארץ|בכל הארץ|עשרות מוקדים|מוקדים ברחבי|across (israel|the country)|nationwide")
+    private val notGathering = rx("העצרת הכללית|עצרת (ה)?או\"ם|עצרת (ה)?זיכרון|עצרת (ה)?זכרון|שביתת רעב|שביתת אש|הפגנת (יכולת|כוח|עליונות|כדורגל)|הפגנתי|מכתב מחאה|קול מחאה|הצבעת מחאה|(חופש|זכות) (ה)?(מחאה|הפגנה|להפגין)|תהלוכת (ה)?(חג ה?מולד|לפידים|חנוכה|פורים)|מצעד (פורים|עדלאידע)|צעדת ירושלים|in protest (at|over|of)|to protest israel|right to protest|freedom of protest|christmas (march|parade)|protest vote|protest song")
+    private val abroad = rx("$W(לונדון|פריז|ביירות|טהרן|איראן|ניו יורק|וושינגטון|ברלין|אמסטרדם|לבנון|טורקיה|איסטנבול|מדריד|ברצלונה|רומא|סידני|אוסטרליה|קולומביה|הרווארד|קהיר|עמאן|גאורגיה|סרביה|צרפת|בריטניה|גרמניה|ספרד|ארה\"ב|אוקראינה|רוסיה|אירוויזיון)(?![א-ת])|\\b(london|paris(?! square)|beirut|tehran|iran|new york|washington|berlin|amsterdam|lebanon|istanbul|madrid|spain|eurovision|sydney|australia|columbia)\\b")
+    private val nationwide = rx("ברחבי הארץ|בכל הארץ|\\d+ (צמתים|מוקדים)|עשרות מוקדים|מוקדים ברחבי|across (israel|the country)|nationwide")
     private val cancelledRx = rx("(הפגנה|מחאה|עצרת|תהלוכה|צעדה)[^.\\n]{0,40}(בוטלה|מבוטלת|נדחתה|לא תתקיים)|(ביטול|דחיית) ה?(הפגנה|מחאה|עצרת|תהלוכה)|(protest|rally|march)[^.\\n]{0,30}(cancelled|canceled|postponed|called off)")
     private val endedRx = rx("נפתח(ה|ו)? (מחדש )?לתנועה|הסתיימ(ה|ו)|ההפגנה פוזרה|המפגינים (פונו|התפזרו)|חזרה לשגרה|reopened to traffic|has ended")
-    private val nowRx = rx("(?<![א-ת])(כעת|כרגע|עכשיו|בשעה זו|בשעות אלו|בשעות אלה|ברגעים אלו|ברגעים אלה|מתקיימת|מתקיימות|חוסמים|חסום|חסומה|חסומים|מפגינים כבר|חסמו|נחסם|נחסמה|נחסמו)(?![א-ת])|right now|currently|under ?way|are blocking|is blocked")
-    private val futureRx = rx("(?<![א-ת])ו?(ש|ה)?(ת?י?יערך|ת?י?יערכו|ייערכו|תיערך|תתקיים|יתקיימו|יתקיים|צפוי(ה|ים|ות)?|מתוכננ(ת|ות|ים)|יפגינו|יחסמו|יצעדו|תצא|תחל|יתחיל|קוראים|קריאה|הצטרפו|בואו|נפגשים|נפגין|נצעד|להפגין|לקראת|היערכות|מחר|מחרתיים|הערב|ייצאו)(?![א-ת])|\\b(will|planned|expected|scheduled|tonight|tomorrow|join us|to protest)\\b")
-    private val pastRx = rx("(?<![א-ת])ו?ש?(אמש|אתמול|שלשום|נערכה|נערכו|התקיימה|התקיימו|השתתפו|הפגינו|נעצרו|פוזרו|הסתיימה|לפני (שנה|שבוע|חודש))(?![א-ת])|\\b(yesterday|last (night|week|month|year)|took place|was held|were arrested)\\b")
+    private val nowRx = rx("(?<![א-ת])(כעת|כרגע|עכשיו|בשעה זו|בשעות אלו|בשעות אלה|ברגעים אלו|ברגעים אלה|מתקיימת|מתקיימות|חוסמים|חסום|חסומה|חסומים|חסומות|מפגינים כבר|חסמו|נחסם|נחסמה|נחסמו)(?![א-ת])|right now|currently|under ?way|are blocking|blocking (the )?(entrance|road|route|highway|junction)|is blocked|(protesters|demonstrators|haredim|activists) block ")
+    private val futureRx = rx("(?<![א-ת])ו?(ש|ה)?(ת?י?יערך|ת?י?יערכו|ייערכו|תיערך|תתקיים|יתקיימו|יתקיים|צפוי(ה|ים|ות)?|מתוכננ(ת|ות|ים)|יפגינו|יחסמו|יצעדו|תצא|תחל|יתחיל|קוראים|קריאה|הצטרפו|בואו|נפגשים|נפגין|נצעד|להפגין|לקראת|היערכות|נערכת|נערכים|תתגבר|תתוגבר|יתגבר|יתוגבר|ייחסמו|תפעיל|מחר|מחרתיים|הערב|ייצאו)(?![א-ת])|\\b(will|planned|expected|scheduled|ahead of|set to|tonight|tomorrow|join us|to protest)\\b")
+    private val pastRx = rx("(?<![א-ת])ו?ש?(אמש|אתמול|שלשום|נערכה|נערכו|התקיימה|התקיימו|השתתפו|הפגינו|נעצרו|פוזרו|הסתיימה|בתום|לאחר ה?(הפגנה|מחאה)|בעקבות ה?(כאוס|הפגנה|הפגנות|מחאה|מחאות)|לפני (שנה|שבוע|חודש))(?![א-ת])|\\b(yesterday|last (night|week|month|year)|took place|was held|were arrested)\\b")
     private val history = rx("לפני (שנה|שנתיים|עשור|\\d+ שנ)|במלאת|יום השנה ל|years ago|anniversary")
 
     private val types = listOf(
@@ -42,8 +42,8 @@ object Extractor {
         Reason.SETTLEMENT to rx("מאחז|פינוי (ה)?(יישוב|מאחז|בתים|גבעה)|התיישבות|הריסת בתים|outpost|settle(r|ment)|demolition"),
         Reason.LABOUR to rx("יוקר המחיה|תנאי (ה)?(שכר|עבודה)|הסתדרות|פיטורי|ועד (ה)?עובדים|עובדי ה|שכר ה|ארגון המורים|cost of living|wages|histadrut|layoffs"),
         Reason.RIGHT to rx("הפגנ(ת|ות) (ה)?ימין|מחאת (ה)?ימין|נגד (ה)?(בג\"ץ|יועמ\"שית|היועצת המשפטית|מערכת המשפט)|תומכי (הממשלה|נתניהו)|right-wing protest"),
-        Reason.ANTI_GOV to rx("נגד (ה)?(ממשלה|ממשלת|הפיכה|נתניהו|רפורמה|מהפכה)|הפיכה המשטרית|בחירות עכשיו|ועדת חקירה ממלכתית|anti-government|against (the )?(government|netanyahu)|judicial overhaul"),
-        Reason.RELIGION to rx("חילול (ה)?(שבת|קברים|הקודש)|פתיחת .{0,20}בשבת|מצעד הגאווה|חיטוטי שכבי|חפירת קברים|shabbat|desecration"),
+        Reason.ANTI_GOV to rx("נגד (ה)?(ממשלה|ממשלת|ראש הממשלה|הפיכה|נתניהו|רפורמה|מהפכה)|הפיכה המשטרית|בחירות עכשיו|ועדת חקירה ממלכתית|anti-government|against (the )?(government|netanyahu)|judicial overhaul"),
+        Reason.RELIGION to rx("(נגד|על|עקב|בשל) (ה)?חילול(י)? (ה)?(שבת|קברים|הקודש)|פתיחת .{0,20}בשבת|מצעד הגאווה|חיטוטי שכבי|חפירת קברים|desecration"),
         Reason.POLICE to rx("אלימות (ה)?(משטרה|משטרתית|שוטרים)|נגד (ה)?משטרה|police (brutality|violence)"),
         Reason.WAR to rx("סיום (ה)?מלחמה|נגד (ה)?מלחמה|הפסקת אש|אנטי-?מלחמתית|תושבי (ה)?(צפון|עוטף)|end the war|ceasefire"),
     )
@@ -53,19 +53,19 @@ object Extractor {
         Org("Peleg Yerushalmi / הפלג הירושלמי", rx("הפלג(?=[\\s,.:]|$)|הפלג הירושלמי|אנשי הפלג|jerusalem faction"), Reason.DRAFT),
         Org("Eda Haredit / העדה החרדית", rx("העדה החרדית|בד\"ץ העדה|edah? ha?charedis|eda haredit"), null),
         Org("Neturei Karta / נטורי קרתא", rx("נטורי קרתא|neturei karta"), null),
-        Org("Kaplan Force / כוח קפלן", rx("כוח קפלן|kaplan force"), Reason.ANTI_GOV),
-        Org("Brothers in Arms / אחים לנשק", rx("אחים (ואחיות )?לנשק|brothers in arms"), Reason.ANTI_GOV),
+        Org("Kaplan Force / כוח קפלן", rx("כוח קפלן|kaplan force"), null),
+        Org("Brothers in Arms / אחים לנשק", rx("אחים (ואחיות )?לנשק|brothers in arms"), null),
         Org("Hostages Families Forum / מטה המשפחות", rx("מטה (ה)?משפחות|מטה המשפחות להחזרת|hostages (and missing )?families forum"), Reason.HOSTAGES),
-        Org("October Council / מועצת אוקטובר", rx("מועצת אוקטובר|october council"), Reason.ANTI_GOV),
+        Org("October Council / מועצת אוקטובר", rx("מועצת אוקטובר|october council"), null),
         Org("Standing Together / עומדים ביחד", rx("עומדים ביחד|standing together"), null),
         Org("Mothers' Front / אימהות בחזית", rx("אי?מהות בחזית|mothers.? (on the )?front"), null),
         Org("Histadrut / ההסתדרות", rx("הסתדרות (החדשה|הכללית)|ההסתדרות|histadrut"), Reason.LABOUR),
         Org("Teachers' Organisation / ארגון המורים", rx("ארגון המורים"), Reason.LABOUR),
-        Org("Im Tirtzu / אם תרצו", rx("אם תרצו|im tirtzu"), Reason.RIGHT),
-        Org("Tzav 9 / צו 9", rx("צו 9|tzav 9"), Reason.WAR),
+        Org("Im Tirtzu / אם תרצו", rx("אם תרצו|im tirtzu"), null),
+        Org("Tzav 9 / צו 9", rx("צו 9|tzav 9"), null),
         Org("High Follow-Up Committee / ועדת המעקב", rx("ועדת המעקב( העליונה)?|follow-up committee"), Reason.ARAB_CRIME),
-        Org("Crime Minister / קריים מיניסטר", rx("קריים מיניסטר|crime minister"), Reason.ANTI_GOV),
-        Org("Black Flags / הדגלים השחורים", rx("הדגלים השחורים|black flags"), Reason.ANTI_GOV),
+        Org("Crime Minister / קריים מיניסטר", rx("קריים מיניסטר|crime minister"), null),
+        Org("Black Flags / הדגלים השחורים", rx("הדגלים השחורים|black flags"), null),
         Org("Lehava / להב\"ה", rx("ארגון להב\"ה|lehava"), null),
     )
     private val publics = listOf(
@@ -192,13 +192,16 @@ object Extractor {
         val textTime = time(text)
         val anyLineTime = spots.any { time(lines[it.line]) != null }
 
-        fun event(spot: Spot?): ProtestEvent {
+        fun event(spot: Spot?): ProtestEvent? {
             val line = spot?.let { lines[it.line] }
             // On a line naming several places the hour after the place belongs to it; otherwise the hour of the line.
             val next = spot?.let { s -> found.filter { it.line == s.line && it.at > s.at }.minOfOrNull { it.at } }
             val own = if (line != null && next != null) line.substring(spot.at, next) else line?.substring(spot.at)
             val clock = own?.let(::time) ?: line?.let(::time) ?: if (anyLineTime && lines.size > 1 && spots.size > 1) null else textTime
-            val d = line?.let { date(it, posted, tense == Tense.PAST) } ?: textDate ?: if (clock != null || tense == Tense.NOW) posted else null
+            val d = line?.let { date(it, posted, tense == Tense.PAST) } ?: textDate ?: if (clock != null || tense == Tense.NOW || ended) posted else null
+            // "במוצ\"ש" and weekdays also describe the last one: without an hour or a word about the future they are no plan.
+            val stated = dateRx.containsMatchIn(text) || monthRx.containsMatchIn(text)
+            if (d != null && d > posted && clock == null && !stated && tense != Tense.FUTURE && !cancelled) return null
             val said = line?.let(::legal) ?: legal(text)
             val vigilOnly = typeList.first() == EventType.VIGIL
             val placeId = spot?.place?.id ?: if (nationwide.containsMatchIn(text)) Places.NATIONWIDE else null
@@ -213,6 +216,6 @@ object Extractor {
                 cancelled = cancelled, sources = listOf(source), firstSeen = post.published.toEpochMilli(),
             )
         }
-        return if (spots.isEmpty()) listOf(event(null)) else spots.take(40).map { event(it) }
+        return if (spots.isEmpty()) listOfNotNull(event(null)) else spots.take(40).mapNotNull { event(it) }
     }
 }

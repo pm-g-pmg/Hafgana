@@ -8,6 +8,7 @@ val keys = Properties().apply { rootProject.file("keystore.properties").takeIf {
 android {
     namespace = "il.hafgana.app"
     compileSdk = 35
+    buildToolsVersion = "35.0.0"
     defaultConfig { applicationId = "il.hafgana.radar"; minSdk = 26; targetSdk = 35; versionCode = 1; versionName = "1.0" }
     signingConfigs {
         if (keys.isNotEmpty()) create("release") {

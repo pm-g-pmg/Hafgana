@@ -50,7 +50,13 @@ object Places {
             m.range.forEach { taken[it] = true }
             hits += PlaceHit(n.place, m.range, m.groupValues[1].isNotEmpty() || n.place.kind != "city")
         }
-        return hits.sortedBy { it.range.first }
+        // "ברחובות, ראשון לציון ובירושלים": the preposition of the first name covers the whole list.
+        val ordered = hits.sortedBy { it.range.first }.toMutableList()
+        for (i in 1 until ordered.size) {
+            val gap = text.substring(ordered[i - 1].range.last + 1, ordered[i].range.first)
+            if (ordered[i - 1].prefixed && Regex("\\s*,?\\s*ו?").matches(gap)) ordered[i] = ordered[i].copy(prefixed = true)
+        }
+        return ordered
     }
 
     fun distanceKm(aLat: Double, aLon: Double, bLat: Double, bLon: Double): Double {

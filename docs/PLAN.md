@@ -10,7 +10,7 @@ what kind it is, whether it is reported as licensed, and how close it is to them
 | Server or phone? | Everything runs on the phone | No account, hosting bill or central log of users' locations |
 | How to run every 5 minutes? | Foreground service, type `specialUse`, woken by an alarm | `dataSync` services are stopped after 6 h/day on Android 15; WorkManager's minimum is 15 min |
 | Doze | App asks for the battery-optimisation exemption | Without it Android stretches the 5 minutes when the phone is idle. The app shows real last-scan time |
-| 100+ sites without 100+ heavy downloads | Direct feeds + Telegram previews + Google News queries grouping ~8 sites each | One grouped request checks many sites; saves data and avoids being blocked |
+| 100+ sites without 100+ heavy downloads | Direct feeds + Telegram previews + Google News queries of 4 sites each (larger ones silently lose their time limit); full sweep hourly, only new items in between | One grouped request checks many sites; saves data and avoids being blocked |
 | X / Twitter | Official API with the user's own key, incremental (`since_id`) and with a daily cap | X has no free read access; it bills per post returned. No key = X is shown as OFF, never faked |
 | Classification | Rules + Hebrew dictionaries, on device, each label keeps the text that caused it | Works offline, free, explainable, testable |
 

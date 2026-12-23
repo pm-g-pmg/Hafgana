@@ -16,30 +16,43 @@ import java.util.Locale
 enum class Kind { RSS, TELEGRAM, GOOGLE }
 
 /** One request per scan. A GOOGLE feed covers every site in [covers]. */
-data class Feed(val id: String, val name: String, val kind: Kind, val category: Category, val url: String, val covers: List<String>)
-data class Site(val domain: String, val name: String, val category: Category)
+data class Feed(val id: String, val name: String, val kind: Kind, val category: Category, val url: String, val covers: List<String>) {
+    /** Hourly sweeps look back a day; the scans in between ask only for what is new. */
+    fun url(deep: Boolean, lastPost: Long?): String = when {
+        kind == Kind.GOOGLE -> url.replace(Catalog.WINDOW, if (deep) "1d" else "3h")
+        kind == Kind.TELEGRAM && !deep && lastPost != null -> "$url?after=$lastPost"
+        else -> url
+    }
+}
+data class Site(val domain: String, val name: String, val category: Category, val english: Boolean)
 
 object Catalog {
+    internal const val WINDOW = "WINDOW"
     private fun rows(f: String) = Places.resource(f).lineSequence().filter { it.isNotBlank() && !it.startsWith("#") }.map { it.split('\t') }.toList()
 
-    val sites: List<Site> = rows("sites.tsv").map { Site(it[0], it[1], Category.valueOf(it[2])) }
+    val sites: List<Site> = rows("sites.tsv").map { Site(it[0], it[1], Category.valueOf(it[2]), it[3] == "en") }
     private val direct: List<Feed> = rows("feeds.tsv").map { c ->
         val kind = Kind.valueOf(c[0])
         Feed(c[2], c[1], kind, Category.valueOf(c[3]), if (kind == Kind.TELEGRAM) "https://t.me/s/${c[2]}" else c[4], listOf(c[1]))
     }
-    private const val WORDS = "(הפגנה OR הפגנות OR מפגינים OR מחאה OR עצרת OR תהלוכה OR \"חסימת כביש\")"
 
-    private fun google(q: String, he: Boolean = true) = "https://news.google.com/rss/search?q=" + URLEncoder.encode(q, "UTF-8") +
-        if (he) "&hl=he&gl=IL&ceid=IL:he" else "&hl=en-IL&gl=IL&ceid=IL:en"
+    /** Keep queries this small, with "when" first: Google silently ignores the time limit of a longer query. */
+    private const val PER_QUERY = 4
+    private fun google(id: String, name: String, q: String, covers: List<String> = emptyList(), en: Boolean = false) = Feed(id, name, Kind.GOOGLE, Category.NEWS,
+        "https://news.google.com/rss/search?q=when:$WINDOW+" + URLEncoder.encode(q, "UTF-8") + if (en) "&hl=en-IL&gl=IL&ceid=IL:en" else "&hl=he&gl=IL&ceid=IL:he", covers)
 
-    val feeds: List<Feed> = direct +
-        sites.chunked(8).mapIndexed { i, g -> Feed("g$i", "Google News group ${i + 1}", Kind.GOOGLE, Category.NEWS, google("$WORDS (${g.joinToString(" OR ") { "site:" + it.domain }}) when:1d"), g.map { it.name }) } +
-        listOf(
-            Feed("gall", "Google News: all Hebrew outlets", Kind.GOOGLE, Category.NEWS, google("$WORDS when:12h"), emptyList()),
-            Feed("groads", "Google News: road blocks", Kind.GOOGLE, Category.NEWS, google("(\"חסימת כביש\" OR \"חסימות כבישים\" OR \"חוסמים את כביש\") when:12h"), emptyList()),
-            Feed("gdraft", "Google News: draft protests", Kind.GOOGLE, Category.NEWS, google("(\"הפלג הירושלמי\" OR עריק OR \"כלא 10\") (הפגנה OR מחאה) when:1d"), emptyList()),
-            Feed("gen", "Google News: English", Kind.GOOGLE, Category.NEWS, google("Israel (protest OR protesters OR rally OR demonstration) when:12h", false), emptyList()),
-        )
+    val feeds: List<Feed> = direct + sites.groupBy { it.english }.flatMap { (en, list) ->
+        list.chunked(PER_QUERY).mapIndexed { i, g ->
+            google((if (en) "e" else "h") + i, "Google News: " + g.joinToString(", ") { it.name },
+                (if (en) "(protest OR protesters OR rally)" else "(הפגנה OR מפגינים OR מחאה)") + " (" + g.joinToString(" OR ") { "site:" + it.domain } + ")", g.map { it.name }, en)
+        }
+    } + listOf(
+        google("a1", "Google News, all outlets: demonstrations", "(הפגנה OR מפגינים OR מחאה)"),
+        google("a2", "Google News, all outlets: road blocks", "(\"חסימת כביש\" OR \"חסימות כבישים\" OR \"חוסמים את\")"),
+        google("a3", "Google News, all outlets: marches and vigils", "(תהלוכה OR \"משמרת מחאה\" OR \"עצרת מחאה\")"),
+        google("a4", "Google News, all outlets: draft protests", "(\"הפלג הירושלמי\" OR עריק OR \"עצרת תפילה\")"),
+        google("a5", "Google News, all outlets: strikes", "(שביתה OR השבתה)"),
+    )
     /** Distinct websites and channels looked at in one scan (X not included). */
     val sourceCount: Int = feeds.flatMap { it.covers }.distinct().size
 }

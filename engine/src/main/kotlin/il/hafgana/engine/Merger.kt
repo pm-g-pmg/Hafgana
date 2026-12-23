@@ -9,13 +9,25 @@ import kotlin.math.abs
 object Merger {
     private fun day(e: ProtestEvent) = e.date ?: Instant.ofEpochMilli(e.lastReport).atZone(ISRAEL).toLocalDate().toString()
 
+    private val vague = setOf(Reason.UNKNOWN, Reason.OTHER, Reason.POLICE)
+    /** Reporters describe one political protest in different words. */
+    private val political = setOf(Reason.ANTI_GOV, Reason.RIGHT)
+    private fun compatible(a: Reason, b: Reason) = a == b || a in vague || b in vague || (a in political && b in political)
+
     fun same(a: ProtestEvent, b: ProtestEvent): Boolean {
-        if (a.placeId == null || b.placeId == null) return a.sources.any { s -> b.sources.any { it.url == s.url } } && a.placeId == b.placeId
-        if (a.placeId != b.placeId || day(a) != day(b)) return false
-        val vague = setOf(Reason.UNKNOWN, Reason.OTHER)
-        if (a.reason != b.reason && a.reason !in vague && b.reason !in vague) return false
-        if (a.time != null && b.time != null && abs(ChronoUnit.MINUTES.between(LocalTime.parse(a.time), LocalTime.parse(b.time))) > 150) return false
-        return true
+        if (a.placeId != b.placeId || !compatible(a.reason, b.reason)) return false
+        if (a.placeId == null && (a.roads.isNotEmpty() || b.roads.isNotEmpty()) && a.roads.intersect(b.roads.toSet()).isEmpty()) return false
+        if (a.date == null || b.date == null) {
+            // "לקראת ההפגנה בקפלן" belongs to the dated event of the coming week.
+            if (a.placeId == null) return false
+            if (a.date == null && b.date == null) return day(a) == day(b)
+            val (dated, loose) = if (a.date != null) a to b else b to a
+            val posted = Instant.ofEpochMilli(loose.lastReport).atZone(ISRAEL).toLocalDate()
+            if (loose.tense == Tense.UNKNOWN) return dated.localDate == posted
+            return loose.tense == Tense.FUTURE && dated.localDate!! in posted..posted.plusDays(7)
+        }
+        if (day(a) != day(b)) return false
+        return a.time == null || b.time == null || abs(ChronoUnit.MINUTES.between(LocalTime.parse(a.time), LocalTime.parse(b.time))) <= 150
     }
 
     /** [old] was seen first. */
@@ -33,7 +45,8 @@ object Merger {
             legal = stated.legal, legalEvidence = stated.legalEvidence, roads = (old.roads + new.roads).distinct(),
             tense = if (newer.tense != Tense.UNKNOWN) newer.tense else older.tense,
             liveSeen = listOfNotNull(old.liveSeen, new.liveSeen).maxOrNull(), endedSeen = listOfNotNull(old.endedSeen, new.endedSeen).maxOrNull(),
-            cancelled = newer.cancelled,
+            // Only a concrete new announcement revives a cancelled event; talk about it does not.
+            cancelled = newer.cancelled || (older.cancelled && newer.time == null && newer.tense != Tense.NOW),
             sources = (old.sources + new.sources).distinctBy { it.outlet to it.url }.sortedByDescending { it.published }.take(30),
             firstSeen = minOf(old.firstSeen, new.firstSeen),
         )
@@ -41,11 +54,12 @@ object Merger {
 
     fun merge(existing: List<ProtestEvent>, fresh: List<ProtestEvent>, now: Instant): List<ProtestEvent> {
         val out = existing.toMutableList()
-        for (e in fresh) {
+        for (e in fresh.sortedBy { it.date == null }) {
             // A report already stored for this place adds nothing on a later scan.
             if (out.any { o -> o.placeId == e.placeId && o.sources.any { s -> s.url == e.sources[0].url && s.outlet == e.sources[0].outlet } }) continue
             val i = out.indexOfFirst { same(it, e) }
-            if (i < 0) out += e else out[i] = join(out[i], e)
+            // An undated report stands alone only if it names a place and is not about the past; its time is shown as unclear.
+            if (i < 0) { if (e.date == null) { if (e.tense == Tense.UNKNOWN && e.placeId != null && e.placeId != Places.NATIONWIDE) out += e } else if (e.placeId != null || e.roads.isNotEmpty() || e.time != null || e.tense == Tense.FUTURE) out += e } else out[i] = join(out[i], e)
         }
         val cutoff = now.toEpochMilli() - 3 * 24 * ProtestEvent.HOUR
         return out.filter { it.lastReport > cutoff || (it.start?.isAfter(now) ?: false) || (it.localDate?.let { d -> d >= now.atZone(ISRAEL).toLocalDate() } ?: false) }

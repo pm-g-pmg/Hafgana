@@ -1,9 +1,20 @@
 # kind	name	id or handle	category	url
 TELEGRAM	Kaplan Force	TheKaplanForce	ACTIVIST
-TELEGRAM	Police Traffic Division	Atanpolice	POLICE
-TELEGRAM	Israel Police	israelpoliceforce	POLICE
-TELEGRAM	Police Spokesperson	Israel_Police_100	POLICE
-TELEGRAM	News Israel	newsil_tme	NEWS
-TELEGRAM	Hot News	hotnews1	NEWS
+TELEGRAM	Kaplan protest updates	kaplanforce	ACTIVIST
+TELEGRAM	Im Tirtzu	imtirtzu	ACTIVIST
+TELEGRAM	Police spokesperson	Israel_Police_100	POLICE
+TELEGRAM	HaHadashot HaHamot	hotnews1	NEWS
+TELEGRAM	ynet Telegram	ynetalerts	NEWS
+TELEGRAM	N12 reporters	N12chat	NEWS
+TELEGRAM	Haaretz Telegram	haaretz_news	NEWS
+TELEGRAM	Israel Hayom Telegram	israelhayomofficial	NEWS
+TELEGRAM	Amit Segal	amitsegal	NEWS
+TELEGRAM	Abu Ali Express	abualiexpress	NEWS
+TELEGRAM	Moriah Asraf & Doron Kadosh	moriahdoron	NEWS
+TELEGRAM	Yinon Magal	yinonews	NEWS
+TELEGRAM	Abu Saleh Arab desk	salehdesk1	NEWS
+TELEGRAM	Field security news	lelotsenzura	NEWS
+TELEGRAM	First Reports	firstreportsnews	NEWS
+TELEGRAM	Real Time News	realtimesecurity1	NEWS
 RSS	ynet	ynet	NEWS	https://www.ynet.co.il/Integration/StoryRss2.xml
 RSS	ynet	ynet_flash	NEWS	https://www.ynet.co.il/Integration/StoryRss1854.xml

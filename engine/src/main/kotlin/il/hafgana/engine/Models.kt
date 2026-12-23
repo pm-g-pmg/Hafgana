@@ -72,7 +72,7 @@ data class ProtestEvent(
     val localDate: LocalDate? get() = date?.let(LocalDate::parse)
     val start: Instant? get() = if (date != null && time != null) localDate!!.atTime(LocalTime.parse(time)).atZone(ISRAEL).toInstant() else null
     val lastReport: Long get() = sources.maxOf { it.published }
-    val outlets: Int get() = sources.map { it.outlet }.distinct().size
+    val outlets: Int get() = sources.map { newsroom(it.outlet) }.distinct().size
 
     val confidence: Confidence get() = when {
         outlets >= 3 || sources.any { it.category == Category.POLICE } -> Confidence.HIGH
@@ -103,8 +103,13 @@ data class ProtestEvent(
         val d = localDate
         if (tense == Tense.PAST) return Status.ENDED
         if (d != null) return if (d < today) Status.ENDED else if (d > today || tense == Tense.FUTURE) Status.UPCOMING else Status.UNKNOWN
-        return if (n - lastReport > 24 * HOUR) Status.ENDED else if (tense == Tense.FUTURE) Status.UPCOMING else Status.UNKNOWN
+        return if (n - lastReport > 12 * HOUR) Status.ENDED else if (tense == Tense.FUTURE) Status.UPCOMING else Status.UNKNOWN
     }
 
-    companion object { const val HOUR = 3_600_000L }
+    companion object {
+        const val HOUR = 3_600_000L
+        private val sameNewsroom = mapOf("ynetnews" to "ynet", "N12 reporters" to "mako N12", "Haaretz English" to "Haaretz", "Israel National News" to "Arutz Sheva", "103FM" to "Maariv", "Kaplan protest updates" to "Kaplan Force")
+        /** A site and its own channel are one voice, not two confirmations. */
+        fun newsroom(outlet: String) = outlet.removeSuffix(" Telegram").let { sameNewsroom[it] ?: it }
+    }
 }
