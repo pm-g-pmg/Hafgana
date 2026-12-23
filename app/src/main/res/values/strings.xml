@@ -1,1 +1,4 @@
-<resources><string name="app_name">Hafgana Radar</string><string name="x_listener">Hafgana Radar: read X notifications</string><color name="brand">#B3261E</color></resources>
+<resources>
+    <string name="app_name">Hafgana Radar</string>
+    <string name="x_listener">Hafgana Radar: read X notifications</string>
+</resources>
