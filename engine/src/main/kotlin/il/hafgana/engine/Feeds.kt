@@ -24,6 +24,9 @@ data class Feed(val id: String, val name: String, val kind: Kind, val category: 
         else -> url
     }
 }
+/** The per-site searches take turns; the all-outlets searches run every time and cover the same sites. */
+val Feed.rotates: Boolean get() = kind == Kind.GOOGLE && covers.isNotEmpty()
+
 data class Site(val domain: String, val name: String, val category: Category, val english: Boolean)
 
 object Catalog {
@@ -52,6 +55,7 @@ object Catalog {
         google("a3", "Google News, all outlets: marches and vigils", "(תהלוכה OR \"משמרת מחאה\" OR \"עצרת מחאה\")"),
         google("a4", "Google News, all outlets: draft protests", "(\"הפלג הירושלמי\" OR עריק OR \"עצרת תפילה\")"),
         google("a5", "Google News, all outlets: strikes", "(שביתה OR השבתה)"),
+        google("a6", "Google News, all outlets: English", "(protest OR protesters) Israel", en = true),
     )
     /** Distinct websites and channels looked at in one scan (X not included). */
     val sourceCount: Int = feeds.flatMap { it.covers }.distinct().size

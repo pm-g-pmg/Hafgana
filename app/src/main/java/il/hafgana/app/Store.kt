@@ -21,6 +21,7 @@ data class Settings(
     val intervalMin: Int = 5,
     val monitoring: Boolean = true,
     val sort: Sort = Sort.SMART,
+    val xNotifications: Boolean = false,
     val xToken: String = "",
     val xDailyCap: Int = 100,
     val onboarded: Boolean = false,

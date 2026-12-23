@@ -62,6 +62,7 @@ object Extractor {
         Org("Histadrut / ההסתדרות", rx("הסתדרות (החדשה|הכללית)|ההסתדרות|histadrut"), Reason.LABOUR),
         Org("Teachers' Organisation / ארגון המורים", rx("ארגון המורים"), Reason.LABOUR),
         Org("Im Tirtzu / אם תרצו", rx("אם תרצו|im tirtzu"), null),
+        Org("Zu Artzeinu / זו ארצנו", rx("זו ארצנו|zu artzeinu"), null),
         Org("Tzav 9 / צו 9", rx("צו 9|tzav 9"), null),
         Org("High Follow-Up Committee / ועדת המעקב", rx("ועדת המעקב( העליונה)?|follow-up committee"), Reason.ARAB_CRIME),
         Org("Crime Minister / קריים מיניסטר", rx("קריים מיניסטר|crime minister"), null),
@@ -95,10 +96,23 @@ object Extractor {
     private val days = mapOf(
         "ראשון|א'" to DayOfWeek.SUNDAY, "שני|ב'" to DayOfWeek.MONDAY, "שלישי|ג'" to DayOfWeek.TUESDAY,
         "רביעי|ד'" to DayOfWeek.WEDNESDAY, "חמישי|ה'" to DayOfWeek.THURSDAY, "שישי|ו'" to DayOfWeek.FRIDAY,
-    ).map { (k, v) -> Regex("(?<![א-ת])[בהלו]?יום (?:$k)(?![א-ת])") to v }
+    ).map { (k, v) -> Regex("(?<![א-ת])(?:[בהלו]?יום (?:$k)|ב(?:חמישי|שישי|רביעי)(?<=${k.substringBefore('|')}))(?![א-ת])") to v }
     private val roadRx = Regex("(?<![א-ת])[ובהלמ]{0,2}כביש(?:ים)? (\\d{1,3}(?:(?:, ?| ו-?)\\d{1,3})*)|(?:route|highway|road) (\\d{1,3})\\b", RegexOption.IGNORE_CASE)
 
     data class Clock(val start: LocalTime, val end: LocalTime?)
+
+    /**
+     * Gives each place (by position in [s]) its hour. If an hour comes before the first place the text is written
+     * "at 17:00 in A, at 18:00 in B" and a place takes the hour before it; otherwise "A 17:00, B 18:00", the hour after it.
+     */
+    fun pairTimes(s: String, places: List<Int>): List<Clock?> {
+        val at = (timeRx.findAll(s) + hourRx.findAll(s)).map { it.range.first }.distinct().sorted().toList()
+        val starts = at.filter { a -> at.none { it < a && a - it < 9 } }
+        if (starts.isEmpty() || places.isEmpty()) return places.map { null }
+        val clocks = starts.mapIndexed { i, a -> a to time(s.substring(a, starts.getOrElse(i + 1) { s.length })) }
+        val leading = clocks.first().first < places.min()
+        return places.map { p -> (if (leading) clocks.lastOrNull { it.first < p } else clocks.firstOrNull { it.first > p })?.second }
+    }
 
     fun time(s: String): Clock? {
         timeRx.find(s)?.let { m ->
@@ -194,10 +208,7 @@ object Extractor {
 
         fun event(spot: Spot?): ProtestEvent? {
             val line = spot?.let { lines[it.line] }
-            // On a line naming several places the hour after the place belongs to it; otherwise the hour of the line.
-            val next = spot?.let { s -> found.filter { it.line == s.line && it.at > s.at }.minOfOrNull { it.at } }
-            val own = if (line != null && next != null) line.substring(spot.at, next) else line?.substring(spot.at)
-            val clock = own?.let(::time) ?: line?.let(::time) ?: if (anyLineTime && lines.size > 1 && spots.size > 1) null else textTime
+            val clock = line?.let { pairTimes(it, listOf(spot.at) + found.filter { f -> f.line == spot.line }.map { f -> f.at }).first() } ?: line?.let(::time) ?: if (anyLineTime && lines.size > 1 && spots.size > 1) null else textTime
             val d = line?.let { date(it, posted, tense == Tense.PAST) } ?: textDate ?: if (clock != null || tense == Tense.NOW || ended) posted else null
             // "במוצ\"ש" and weekdays also describe the last one: without an hour or a word about the future they are no plan.
             val stated = dateRx.containsMatchIn(text) || monthRx.containsMatchIn(text)

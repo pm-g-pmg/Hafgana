@@ -147,4 +147,23 @@ class EngineTest {
         val e = Merger.merge(emptyList(), ex("תיעוד מההתפרעויות באופקים: מפגינים נגד הממשלה הציתו פחים"), noon).single()
         assertEquals(Status.UNKNOWN, e.status(noon)); assertFalse(Ranker.shouldAlert(e, null, null, Confidence.LOW, noon))
     }
+    @Test fun hoursBeforeOrAfterPlaces() {
+        val e = ex("הפגנות היום: בשעה 17:00 בצומת כרכור ובשעה 18:00 בצומת רעננה").associate { it.placeId to it.time }
+        assertEquals(mapOf<String?, String?>("karkur" to "17:00", "raanana_j" to "18:00"), e)
+    }
+    // Same structure as the junction articles of 23 December 2026, shortened and reworded.
+    @Test fun junctionArticle() {
+        val p = post("נהגים שימו לב: אלו הכבישים בהם ייערכו מחאות בחמישי")
+        assertTrue(Articles.wants(p))
+        val html = "<nav><p>תפריט ארוך מאוד עם הפגנה בצומת גולני מחר בשעה 12:00 שאינו חלק מן הכתבה</p></nav>" + listOf(
+            "שבוע אחרי שמפגינים חסמו את הכביש בצומת מגידו, המפגינים צפויים לשוב מחר (ה') במחאה נגד הממשלה.",
+            "בתנועת \"אם תרצו\" קראו לציבור לצאת מחר בשעה 19:30 לעשרות צמתים ברחבי הארץ ובחלק מהמוקדים יחלו המחאות מוקדם יותר.",
+            "בשעה 17:00 צפויה להתקיים מחאה סמוך למדיטק בחולון ובשעה 18:00 בצומת פארק המדע ברחובות.",
+            "בחיפה ובצפון יחלו ההפגנות בשעה 19:00 במרכז חורב בחיפה ובצומת קריית אתא. כחצי שעה לאחר מכן יתקיימו מחאות בצמתים גומא, ראש פינה, כברי, צמח, פוריה, גולני ונהלל.",
+            "מוקדי מחאה נוספים מתוכננים בצומת פולג, בצומת רעננה ובכיכר הבימה.").joinToString("") { "<p>$it</p>" }
+        val e = Articles.extract(p, html).associateBy { it.placeId }
+        assertEquals(setOf("mediatek", "science_park", "horev", "kiryat_ata_j", "gome", "rosh_pina", "kabri", "tzemach", "poria", "golani", "nahalal", "poleg", "raanana_j", "habima"), e.keys)
+        assertTrue(e.values.all { it.date == "2026-12-24" && it.status(noon) == Status.UPCOMING && it.reason == Reason.ANTI_GOV && "Im Tirtzu" in it.organizers.single() })
+        assertEquals(listOf("17:00", "18:00", "19:00", "19:00", "19:30", "19:30", "19:30"), listOf("mediatek", "science_park", "horev", "kiryat_ata_j", "gome", "nahalal", "habima").map { e[it]!!.time })
+    }
 }

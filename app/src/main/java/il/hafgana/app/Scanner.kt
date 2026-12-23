@@ -28,6 +28,11 @@ class Scanner(private val store: Store, cacheDir: File, private val feeds: List<
     /** Highest post number seen per Telegram channel, so that only newer posts are downloaded. */
     private val lastPost = ConcurrentHashMap<String, Long>()
     private var lastDeep = 0L
+    private var turn = 0
+    /** After a refusal Google is left alone for a while instead of being asked again at once. */
+    @Volatile private var googlePausedUntil = 0L
+
+    companion object { const val TURNS = 3 }
 
     data class Result(val fresh: List<ProtestEvent>, val ok: Int, val failed: Int)
 
@@ -42,15 +47,19 @@ class Scanner(private val store: Store, cacheDir: File, private val feeds: List<
     private suspend fun run(force: Boolean): Result = coroutineScope {
         val now = Instant.now()
         val deep = force || now.toEpochMilli() - lastDeep > ProtestEvent.HOUR
+        val everything = force || turn == 0
+        val group = turn++ % TURNS
+        val due = feeds.filterIndexed { i, f -> everything || !f.rotates || i % TURNS == group }
         val gate = Semaphore(8)
         val google = Semaphore(4)
         val health = ConcurrentHashMap<String, Health>()
-        val posts = feeds.map { f ->
+        val posts = due.map { f ->
             async {
                 val left = skip[f.id] ?: 0
                 if (left > 0 && !force) { skip[f.id] = left - 1; return@async emptyList() }
                 (if (f.kind == Kind.GOOGLE) google else gate).withPermit {
-                    if (f.kind == Kind.GOOGLE) delay(Random.nextLong(100, 500))
+                    if (f.kind == Kind.GOOGLE) delay(Random.nextLong(200, 700))
+                    if (f.kind == Kind.GOOGLE && System.currentTimeMillis() < googlePausedUntil) return@withPermit emptyList()
                     try {
                         val list = Parsers.parse(get(f.url(deep, lastPost[f.id])), f)
                         val incremental = !deep && lastPost[f.id] != null
@@ -60,6 +69,7 @@ class Scanner(private val store: Store, cacheDir: File, private val feeds: List<
                         health[f.id] = if (list.isEmpty() && f.kind != Kind.GOOGLE && !incremental) Health(false, 0, "No readable posts", now.toEpochMilli()) else Health(true, list.size, null, now.toEpochMilli())
                         list
                     } catch (e: CancellationException) { throw e } catch (e: Exception) {
+                        if (f.kind == Kind.GOOGLE && (e.message == "HTTP 429" || e.message == "HTTP 503")) googlePausedUntil = System.currentTimeMillis() + 14 * 60_000
                         val n = (failures[f.id] ?: 0) + 1
                         failures[f.id] = n; skip[f.id] = minOf(12, 1 shl minOf(n - 1, 4)) - 1
                         health[f.id] = Health(false, 0, e.message ?: e.javaClass.simpleName, now.toEpochMilli())
@@ -69,13 +79,35 @@ class Scanner(private val store: Store, cacheDir: File, private val feeds: List<
             }
         }.awaitAll().flatten() + x(now, health)
 
+        val articles = read(posts, now)
         val fresh = posts.filter { it.published > now.minusSeconds(48 * 3600) && it.published < now.plusSeconds(3600) }
-            .sortedBy { it.published }.flatMap { p -> runCatching { Extractor.extract(p) }.getOrDefault(emptyList()) }
+            .sortedBy { it.published }.flatMap { p -> runCatching { Extractor.extract(p) }.getOrDefault(emptyList()) } + articles
         store.update { it.copy(events = Merger.merge(it.events, fresh, now), health = it.health + health,
             // Only a scan that reached something counts as a scan.
             lastScan = if (health.values.any { h -> h.ok }) now.toEpochMilli() else it.lastScan) }
         if (deep && health.values.any { it.ok }) lastDeep = now.toEpochMilli()
         Result(fresh, health.values.count { it.ok }, health.values.count { !it.ok })
+    }
+
+    /** Articles already opened, so that each is downloaded once. */
+    private val opened = ConcurrentHashMap.newKeySet<String>()
+
+    /** Opens the few new articles whose headline promises places, on sites whose own feed we read. */
+    private suspend fun read(posts: List<Post>, now: Instant): List<ProtestEvent> = coroutineScope {
+        val outlets = feeds.filter { it.kind == Kind.RSS }.map { it.name }.toSet()
+        posts.filter { it.outlet in outlets && !it.url.startsWith("https://news.google.com") && it.published > now.minusSeconds(24 * 3600) && Articles.wants(it) && it.url !in opened }
+            .distinctBy { it.url }.sortedByDescending { it.published }.take(10).map { p ->
+                async {
+                    try { Articles.extract(p, get(p.url)).also { opened += p.url } }
+                    catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
+                }
+            }.awaitAll().flatten()
+    }
+
+    /** Adds posts that arrive outside a scan, such as notifications of the X app. */
+    fun ingest(posts: List<Post>) {
+        val fresh = posts.flatMap { p -> runCatching { Extractor.extract(p) }.getOrDefault(emptyList()) }
+        if (fresh.isNotEmpty()) store.update { it.copy(events = Merger.merge(it.events, fresh, Instant.now())) }
     }
 
     private fun get(url: String, token: String? = null): String {

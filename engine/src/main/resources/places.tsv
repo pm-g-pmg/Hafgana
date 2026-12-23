@@ -142,3 +142,33 @@ gush_etzion	Gush Etzion junction	צומת הגוש|צומת גוש עציון	31
 tapuach	Tapuach junction	צומת תפוח	32.118	35.254	junction	
 adam_sq	Adam junction	צומת אדם|כיכר אדם	31.863	35.274	junction	
 begin_road_j	Begin Highway, Jerusalem	כביש בגין	31.785	35.196	junction	jerusalem
+nir_tzvi	Nir Tzvi junction	צומת ניר צבי	31.956	34.862	junction	
+kabri	Kabri junction	צומת כברי	33.014	35.144	junction	
+akko_east	Acre East junction	צומת עכו מזרח|צומת עכו	32.930	35.105	junction	acre
+majd_krum	Majd al-Krum junction	צומת מג'ד אל כרום	32.920	35.253	junction	
+tzalmon	Tzalmon junction	צומת צלמון	32.875	35.385	junction	
+poria	Poria junction	צומת פוריה	32.745	35.535	junction	
+hoshaya	Hoshaya interchange	מחלף הושעיה	32.755	35.300	junction	
+kantri_afula	Country junction, Afula	צומת הקאנטרי	32.600	35.290	junction	afula
+ein_hanatziv	Ein HaNatziv junction	צומת עין הנצי"ב	32.478	35.500	junction	
+silver	Silver junction	צומת סילבר	31.650	34.605	junction	ashkelon
+plugot	Plugot junction	צומת פלוגות	31.625	34.755	junction	kiryat_gat
+mitzpe_ramon	Mitzpe Ramon	מצפה רמון	30.610	34.801	city	
+yeruham	Yeruham	ירוחם	30.988	34.929	city	
+migdal	Migdal	מושבה מגדל	32.838	35.502	city	
+givat_avni	Givat Avni	גבעת אבני	32.770	35.435	city	
+or_akiva	Or Akiva junction	צומת אור עקיבא	32.507	34.919	junction	
+weizman_ks	Weizmann junction, Kfar Saba	צומת ויצמן	32.175	34.907	junction	kfar_saba
+bialik_rg	Bialik junction, Ramat Gan	צומת ביאליק	32.084	34.813	junction	ramat_gan
+namir_einstein	Namir-Einstein junction, Tel Aviv	צומת נמיר ואיינשטיין|צומת דרך נמיר ורחוב איינשטיין	32.112	34.796	junction	tel_aviv
+azrieli_mall	Azrieli mall, Tel Aviv	קניון עזריאלי	32.074	34.792	site	tel_aviv
+mediatek	Mediatheque, Holon	מדיטק	32.017	34.778	site	holon
+science_park	Science Park junction, Rehovot	צומת פארק המדע	31.912	34.806	junction	rehovot
+rishonim	Rishonim junction	צומת ראשונים|מחלף ראשונים	31.951	34.807	junction	rishon
+har_bracha	Har Bracha junction	צומת הר ברכה	32.193	35.265	junction	
+sgula	Sgula junction, Petah Tikva	צומת סגולה	32.107	34.901	junction	petah_tikva
+maalot	Ma'alot junction	צומת מעלות	33.016	35.272	junction	
+kiryat_ata_j	Kiryat Ata junction	צומת קריית אתא	32.805	35.095	junction	krayot
+negev_mall	Negev Mall junction, Beersheba	צומת קניון הנגב	31.243	34.797	junction	beer_sheva
+mashkan_bs	Performing Arts Centre, Beersheba	המשכן לאמנויות הבמה בבאר שבע	31.247	34.799	site	beer_sheva
+akiva_hazonish	Rabbi Akiva / Hazon Ish, Bnei Brak	רבי עקיבא וחזון איש	32.083	34.836	site	bnei_brak

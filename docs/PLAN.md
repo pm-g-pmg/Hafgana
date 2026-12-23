@@ -11,7 +11,9 @@ what kind it is, whether it is reported as licensed, and how close it is to them
 | How to run every 5 minutes? | Foreground service, type `specialUse`, woken by an alarm | `dataSync` services are stopped after 6 h/day on Android 15; WorkManager's minimum is 15 min |
 | Doze | App asks for the battery-optimisation exemption | Without it Android stretches the 5 minutes when the phone is idle. The app shows real last-scan time |
 | 100+ sites without 100+ heavy downloads | Direct feeds + Telegram previews + Google News queries of 4 sites each (larger ones silently lose their time limit); full sweep hourly, only new items in between | One grouped request checks many sites; saves data and avoids being blocked |
-| X / Twitter | Official API with the user's own key, incremental (`since_id`) and with a daily cap | X has no free read access; it bills per post returned. No key = X is shown as OFF, never faked |
+| X / Twitter | Free: with permission, read the notifications of the X app on the same phone. Optional: official API with the user's own paid key and a daily cap | X has no free read API; its embed feed forbids automated access in robots.txt, and Nitter is gone |
+| Junction lists | Open the article when its headline promises places, on sites whose own feed we read; one event per place | The headline alone says "dozens of junctions" |
+| Google refusals | All-outlets searches every scan, per-site searches take turns over 15 min, pause 14 min after HTTP 429/503 | Too many requests get refused |
 | Classification | Rules + Hebrew dictionaries, on device, each label keeps the text that caused it | Works offline, free, explainable, testable |
 
 ## 2. "Sort by live-in"
@@ -48,6 +50,8 @@ Notify once per event, only if live/upcoming, within the chosen radius, and abov
 Location never leaves the phone. No analytics. The X key is stored in app-private storage and excluded from backup.
 
 ## 7. Known limits
+- Place coordinates are approximate (about 1–2 km for some junctions).
+- 0404, BeHadrei Haredim and Israel Hayom refuse automated reading; they are covered through Google News headlines only.
 - Only publicly posted events can be found; closed WhatsApp groups cannot.
 - Sites change or block feeds. The Sources screen shows which worked on the last scan.
 - Some phone makers kill background apps despite the exemption.

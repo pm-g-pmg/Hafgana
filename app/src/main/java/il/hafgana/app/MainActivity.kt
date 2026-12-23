@@ -110,7 +110,7 @@ private fun Main(store: Store, opened: MutableState<String?>) {
             }
         }) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
-            when { event != null -> Detail(event, store, now); tab == 0 -> Events(store, now) { opened.value = it }; tab == 1 -> Sources(state); else -> SettingsScreen(store) }
+            when { event != null -> Detail(event, store, now); tab == 0 -> Events(store, now) { opened.value = it }; tab == 1 -> Sources(state, store.settings.collectAsState().value); else -> SettingsScreen(store) }
         }
     }
 }
@@ -232,14 +232,14 @@ private fun Detail(e: ProtestEvent, store: Store, now: Instant) {
 }
 
 @Composable
-private fun Sources(st: State) {
+private fun Sources(st: State, s: Settings) {
     val ok = Catalog.feeds.filter { st.health[it.id]?.ok == true }.flatMap { it.covers }.distinct().size
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Text(t("$ok of ${Catalog.sourceCount} websites and channels were reachable in the last check", "$ok מתוך ${Catalog.sourceCount} אתרים וערוצים היו זמינים בבדיקה האחרונה"), style = MaterialTheme.typography.titleMedium)
-            Text(t("Websites are checked in groups through Google News search; Telegram channels and some feeds directly.", "אתרים נבדקים בקבוצות דרך חיפוש Google News; ערוצי טלגרם וחלק מהאתרים ישירות."), style = MaterialTheme.typography.bodySmall)
+            Text(t("Every check searches all outlets through Google News and reads Telegram channels and some sites directly. Each site is also searched by itself every 15 minutes.", "בכל בדיקה נסרקים כל כלי התקשורת דרך Google News, וערוצי טלגרם וחלק מהאתרים ישירות. כל אתר נסרק גם בנפרד כל 15 דקות."), style = MaterialTheme.typography.bodySmall)
         }
-        item { SourceRow("X / Twitter", st.health["x"], t("Off. Add your own X API key in Settings.", "כבוי. הוסיפו מפתח X API בהגדרות."), null) }
+        item { SourceRow("X / Twitter", st.health["x"], if (s.xNotifications && XListener.allowed(LocalContext.current)) t("On, through this phone's X notifications", "פעיל, דרך התראות X בטלפון") else t("Off. Turn it on in Settings, free.", "כבוי. ניתן להפעיל בהגדרות, בחינם."), null) }
         items(Catalog.feeds, key = { it.id }) { SourceRow(it.name, st.health[it.id], t("Not checked yet", "טרם נבדק"), it.covers.takeIf { c -> c.size > 1 }?.joinToString(", ")) }
     }
 }
@@ -325,8 +325,13 @@ private fun SettingsScreen(store: Store) {
         Chips(listOf(5, 10, 15, 30), { it == s.intervalMin }, { if (s.hebrew) "כל $it דק'" else "Every $it min" }) { v -> store.edit { it.copy(intervalMin = v) }; if (s.monitoring) ScanService.schedule(c, v) }
         BatteryButton()
         head("X / Twitter")
-        Text(t("X charges for reading posts (about \$0.005 each in 2026; check X's price page). Enter your own API bearer token to include X. Used today: ${st.xCount} of ${s.xDailyCap}.",
-            "X גובה תשלום על קריאת פוסטים (כ-0.005\$ לפוסט ב-2026; בדקו במחירון של X). הזינו מפתח API משלכם כדי לכלול את X. נוצלו היום: ${st.xCount} מתוך ${s.xDailyCap}."), style = MaterialTheme.typography.bodySmall)
+        Text(t("Free: if the X app is on this phone, Hafgana Radar can read its notifications. In X, follow accounts that report protests and turn on the bell for each. Only X notifications are looked at, and nothing leaves the phone.",
+            "בחינם: אם אפליקציית X מותקנת בטלפון, רדאר הפגנות יכול לקרוא את ההתראות שלה. ב-X, עקבו אחרי חשבונות שמדווחים על הפגנות והפעילו את הפעמון לכל אחד. נבדקות רק התראות של X, ודבר לא יוצא מהטלפון."), style = MaterialTheme.typography.bodySmall)
+        Toggle(t("Read X notifications", "קרא התראות של X"), s.xNotifications) { v -> store.edit { it.copy(xNotifications = v) }; if (v && !XListener.allowed(c)) runCatching { c.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } }
+        if (s.xNotifications && !XListener.allowed(c)) Text(t("Android still has to allow this. If the switch there is greyed out: phone Settings › Apps › Hafgana Radar › ⋮ › Allow restricted settings.",
+            "אנדרואיד עדיין צריך לאשר זאת. אם המתג שם אפור: הגדרות הטלפון › אפליקציות › Hafgana Radar › ⋮ › אפשר הגדרות מוגבלות."), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        Text(t("Optional, paid: X charges for reading posts (about \$0.005 each in 2026; check X's price page). Enter your own API bearer token to include X. Used today: ${st.xCount} of ${s.xDailyCap}.",
+            "רשות, בתשלום: X גובה תשלום על קריאת פוסטים (כ-0.005\$ לפוסט ב-2026; בדקו במחירון של X). הזינו מפתח API משלכם כדי לכלול את X. נוצלו היום: ${st.xCount} מתוך ${s.xDailyCap}."), style = MaterialTheme.typography.bodySmall)
         var token by remember { mutableStateOf(s.xToken) }
         OutlinedTextField(token, { token = it }, Modifier.fillMaxWidth(), label = { Text("Bearer token") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(autoCorrectEnabled = false))
         Button({ store.edit { it.copy(xToken = token.trim()) } }, enabled = token.trim() != s.xToken) { Text(t("Save key", "שמור מפתח")) }

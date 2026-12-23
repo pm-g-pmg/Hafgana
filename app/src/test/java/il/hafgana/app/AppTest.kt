@@ -60,6 +60,38 @@ class AppTest {
         assertEquals("never twice", 0, nm.size())
     }
 
+    @Test fun leavesGoogleAloneAfterRefusal() {
+        server.dispatcher = object : Dispatcher() { override fun dispatch(r: RecordedRequest) = MockResponse().setResponseCode(429) }
+        server.start()
+        val list = (1..20).map { Feed("g$it", "G$it", Kind.GOOGLE, Category.NEWS, server.url("/$it").toString(), listOf("s$it")) }
+        val s = Scanner(store, ctx.cacheDir, list)
+        runBlocking { s.scan() }
+        val first = server.requestCount
+        assertTrue("at most the four already under way: $first", first in 1..4)
+        runBlocking { s.scan(force = true) }
+        assertEquals(first, server.requestCount)
+        assertEquals("a failed scan is not shown as a check", 0L, store.state.value.lastScan)
+    }
+
+    @Test fun readsArticleListsAndXNotifications() {
+        val at = ZonedDateTime.now(ISRAEL).minusMinutes(5).format(DateTimeFormatter.RFC_1123_DATE_TIME)
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(r: RecordedRequest) = MockResponse().setBody(if (r.path == "/f") "<rss><channel><item><title>אלו הצמתים שבהם ייערכו מחר הפגנות</title><link>${server.url("/art")}</link><pubDate>$at</pubDate></item></channel></rss>"
+                else "<p>מחר בשעה 19:00 יתקיימו הפגנות נגד הממשלה בצומת כרכור, בצומת רעננה ובצומת פולג.</p>")
+        }
+        server.start()
+        val s = Scanner(store, ctx.cacheDir, listOf(Feed("f", "Site", Kind.RSS, Category.NEWS, server.url("/f").toString(), listOf("Site"))))
+        runBlocking { s.scan(); s.scan() }
+        assertEquals(setOf("karkur", "raanana_j", "poleg"), store.state.value.events.mapNotNull { it.placeId }.toSet())
+        assertTrue(store.state.value.events.filter { it.placeId != null }.all { it.time == "19:00" })
+        assertEquals("the article is opened once", 1, (1..server.requestCount).map { server.takeRequest().path }.count { it == "/art" })
+
+        val n = androidx.core.app.NotificationCompat.Builder(ctx, "run").setContentTitle("Reporter").setContentText("מפגינים חוסמים כעת את כביש 1 בכניסה לירושלים").build()
+        s.ingest(listOf(XListener.post(n, System.currentTimeMillis())!!))
+        val x = store.state.value.events.single { it.placeId == "chords_bridge" }
+        assertEquals(Status.LIVE, x.status(java.time.Instant.now())); assertEquals("X: Reporter", x.sources[0].outlet)
+    }
+
     private fun shot(name: String) {
         rule.waitForIdle()
         val v = rule.activity.window.decorView
@@ -76,7 +108,7 @@ class AppTest {
         rule.onNodeWithText("Geha interchange (Rd 4)").performClick(); rule.onNodeWithText("Declared illegal by police").assertExists(); shot("detail_en")
         opened.value = null; store.edit { it.copy(hebrew = true) }; shot("events_he")
         rule.onNodeWithText("מקורות").performClick(); shot("sources_he"); store.edit { it.copy(hebrew = false) }
-        rule.onNodeWithText("Settings").performClick(); shot("settings_en")
+        rule.onNodeWithText("Settings").performClick(); rule.onNodeWithText("Read X notifications").performScrollTo(); shot("settings_en")
         store.edit { it.copy(onboarded = false) }; shot("onboarding_en"); rule.onNodeWithText("Start").assertExists()
     }
 }
