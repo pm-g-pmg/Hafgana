@@ -1,0 +1,9 @@
+# kind	name	id or handle	category	url
+TELEGRAM	Kaplan Force	TheKaplanForce	ACTIVIST
+TELEGRAM	Police Traffic Division	Atanpolice	POLICE
+TELEGRAM	Israel Police	israelpoliceforce	POLICE
+TELEGRAM	Police Spokesperson	Israel_Police_100	POLICE
+TELEGRAM	News Israel	newsil_tme	NEWS
+TELEGRAM	Hot News	hotnews1	NEWS
+RSS	ynet	ynet	NEWS	https://www.ynet.co.il/Integration/StoryRss2.xml
+RSS	ynet	ynet_flash	NEWS	https://www.ynet.co.il/Integration/StoryRss1854.xml

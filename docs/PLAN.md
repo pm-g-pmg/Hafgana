@@ -1,0 +1,53 @@
+# Hafgana Radar – plan
+
+Goal: tell a person in Israel **when and where a hafgana is happening or about to happen, who called it, why,
+what kind it is, whether it is reported as licensed, and how close it is to them** – without them having to look.
+
+## 1. Decisions that shape everything
+
+| Question | Decision | Why |
+|---|---|---|
+| Server or phone? | Everything runs on the phone | No account, hosting bill or central log of users' locations |
+| How to run every 5 minutes? | Foreground service, type `specialUse`, woken by an alarm | `dataSync` services are stopped after 6 h/day on Android 15; WorkManager's minimum is 15 min |
+| Doze | App asks for the battery-optimisation exemption | Without it Android stretches the 5 minutes when the phone is idle. The app shows real last-scan time |
+| 100+ sites without 100+ heavy downloads | Direct feeds + Telegram previews + Google News queries grouping ~8 sites each | One grouped request checks many sites; saves data and avoids being blocked |
+| X / Twitter | Official API with the user's own key, incremental (`since_id`) and with a daily cap | X has no free read access; it bills per post returned. No key = X is shown as OFF, never faked |
+| Classification | Rules + Hebrew dictionaries, on device, each label keeps the text that caused it | Works offline, free, explainable, testable |
+
+## 2. "Sort by live-in"
+Read as both things it can mean, both provided:
+- **Near where I live** – pick a home city, or use GPS. Distance shown on every card.
+- **Live now** – events in progress first.
+Sorts: Smart (live, then soonest, then nearest) · Nearest · Soonest · Newest report · Most confirmed.
+
+## 3. What is recorded per event
+- **When**: start time/date in Asia/Jerusalem. "הערב", "מחר", "מוצ"ש", weekday and numeric dates are resolved against the *post's* date.
+  A missing hour is shown as "time not stated", never guessed.
+- **Status**: live / upcoming / ended / time unknown.
+- **Where**: gazetteer of cities, junctions and squares with coordinates. A post listing six junctions makes six events.
+- **Type**: demonstration, rally, march, vigil, road block, convoy, strike, prayer rally, clashes.
+- **Reason**: draft & arrests, hostages, against government, right wing/against court, crime in Arab society, war, settlement/evictions,
+  labour/cost of living, religion/Shabbat, police conduct, other.
+- **By whom**: named organisers first; else the described public (e.g. "Haredi protesters"); else "not stated".
+- **Legal**: licensed/coordinated · reported without licence · declared illegal by police · licence usually not needed (vigil) · not stated.
+  Background shown in app: a licence is generally required for a procession, or an outdoor assembly with a political speech, of 50+ people;
+  a quiet vigil generally is not covered. The app reports what sources say; it is not legal advice.
+- **Roads** affected, **sources** with links, and a **confidence** level (independent outlets, type of outlet).
+
+## 4. Avoiding wrong alerts
+Reject: protests abroad, court/legislative "protest" with no gathering, anniversaries and past reports, cancelled events.
+Merge: same place + same day + compatible reason and time = one event with several sources.
+Notify once per event, only if live/upcoming, within the chosen radius, and above the chosen confidence.
+
+## 5. Structure
+- `engine/` pure Kotlin: parsers, extraction, merging, ranking. Unit tested on the JVM.
+- `app/` Android: service, alarm, boot receiver, storage, location, notifications, Compose UI (English/Hebrew).
+- `engine/src/main/resources/{feeds,sites,places}.tsv`: catalogues, editable without code changes.
+
+## 6. Privacy
+Location never leaves the phone. No analytics. The X key is stored in app-private storage and excluded from backup.
+
+## 7. Known limits
+- Only publicly posted events can be found; closed WhatsApp groups cannot.
+- Sites change or block feeds. The Sources screen shows which worked on the last scan.
+- Some phone makers kill background apps despite the exemption.
