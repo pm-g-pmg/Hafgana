@@ -143,7 +143,7 @@ object Notifier {
 object Labels {
     fun type(e: ProtestEvent, he: Boolean) = e.types.first().let { if (he) it.he else it.en }
     fun place(e: ProtestEvent, he: Boolean): String = Places[e.placeId]?.let { if (he) it.he else it.en }
-        ?: if (e.placeId == Places.NATIONWIDE) (if (he) "ברחבי הארץ" else "Across Israel") else if (he) "מיקום לא צוין" else "Place not stated"
+        ?: if (e.placeId == Places.NATIONWIDE) (if (he) "ברחבי הארץ" else "Across Israel") else if (e.roads.isNotEmpty()) (if (he) "כביש " else "Road ") + e.roads.joinToString(", ") else if (he) "מיקום לא צוין" else "Place not stated"
     fun km(d: Double, he: Boolean) = (if (d < 10) "%.1f".format(java.util.Locale.US, d) else d.toInt().toString()) + if (he) " ק\"מ" else " km"
     fun whenText(e: ProtestEvent, now: Instant, he: Boolean): String {
         val st = e.status(now); val today = now.atZone(ISRAEL).toLocalDate(); val d = e.localDate

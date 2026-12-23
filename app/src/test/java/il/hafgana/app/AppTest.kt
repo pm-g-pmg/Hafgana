@@ -71,7 +71,7 @@ class AppTest {
         scan()
         val opened = mutableStateOf<String?>(null)
         rule.setContent { Root(store, opened) }
-        rule.onNodeWithText("Geha interchange (Rd 4)").assertIsDisplayed(); rule.onNodeWithText("Live now").assertExists()
+        rule.onNodeWithText("Geha interchange (Rd 4)").assertIsDisplayed(); rule.onAllNodesWithText("Live now").assertCountEquals(2) // sort chip and card badge
         shot("events_en")
         rule.onNodeWithText("Geha interchange (Rd 4)").performClick(); rule.onNodeWithText("Declared illegal by police").assertExists(); shot("detail_en")
         opened.value = null; store.edit { it.copy(hebrew = true) }; shot("events_he")
