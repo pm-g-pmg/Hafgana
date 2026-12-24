@@ -37,6 +37,7 @@ fun WhenLine(e: ProtestEvent, now: Instant, modifier: Modifier = Modifier) {
     val d = e.localDate
     val text = if (s == Status.UPCOMING) listOfNotNull(d?.let { Labels.whenText(e, now, he).substringBefore(" · ") } ?: s.label(he),
         if (e.time == null) t("time not stated", "שעה לא צוינה") else Words.relative(e, now, he)).joinToString(" · ")
+        else if (s == Status.UNKNOWN && d == null && e.time != null) Labels.whenText(e, now, he)
         else listOfNotNull(s.label(he), Words.short(e, now, he) ?: d?.takeIf { s != Status.LIVE }?.let { Labels.whenText(e, now, he) }).joinToString(" · ")
     Row(modifier, Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
         Glyph(s.icon, null, 16.dp, tone.ink)

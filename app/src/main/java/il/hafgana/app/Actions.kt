@@ -31,7 +31,7 @@ object Actions {
         fun line(en: String, h: String, v: String?) = v?.takeIf { it.isNotBlank() }?.let { "${if (he) h else en}: $it" }
         val status = e.status(now)
         // A shared text is read later, so the date is always written out.
-        val time = listOfNotNull(e.localDate?.let { "%02d.%02d.%d".format(java.util.Locale.US, it.dayOfMonth, it.monthValue, it.year) }, e.time?.let { it + (e.endTime?.let { x -> "–$x" } ?: "") } ?: if (he) "שעה לא צוינה" else "time not stated").joinToString(" ")
+        val time = listOfNotNull(e.localDate?.let { "%02d.%02d.%d".format(java.util.Locale.US, it.dayOfMonth, it.monthValue, it.year) } ?: (if (he) "תאריך לא ברור," else "date unclear,").takeIf { e.time != null }, e.time?.let { it + (e.endTime?.let { x -> "–$x" } ?: "") } ?: if (he) "שעה לא צוינה" else "time not stated").joinToString(" ")
         val p = Places[e.placeId]
         return listOfNotNull(
             title(e, he),

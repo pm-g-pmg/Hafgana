@@ -168,4 +168,12 @@ class AlertTest {
         for (u in listOf("javascript:alert(1)", "file:///data/data/il.hafgana.radar/files/settings.json", "content://x/y", "intent://x#Intent;end", "tel:123", "notification:whatsapp/1", "", "https://")) assertFalse(u, Actions.open(c, u, false))
         assertNull(shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity); assertTrue(Actions.open(c, "https://ynet.co.il/a", false)); assertEquals("ynet.co.il", shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity.data!!.host)
     }
+
+    /** "Tomorrow at 19:00", written at one in the night. */
+    @Test fun anHourWithoutADay() {
+        val e = event("u", now = noon) { copy(time = "19:00") }; events(e); alert(noon); assertTrue(shown().isEmpty()); assertEquals(Status.UNKNOWN, e.status(noon))
+        assertEquals("Day unclear · 19:00", Labels.whenText(e, noon, false)); assertEquals("היום לא ברור · 19:00", Labels.whenText(e, noon, true)); assertEquals("Now", Labels.whenText(e.copy(liveSeen = noon.toEpochMilli()), noon, false))
+        assertTrue("When: date unclear, 19:00 (Time unclear)" in Actions.text(e, false, noon)); assertTrue(Widget.events(store.settings.value, store.state.value, noon).isEmpty())
+        assertTrue(Actions.calendarIntent(e, false, noon).getBooleanExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, false))
+    }
 }

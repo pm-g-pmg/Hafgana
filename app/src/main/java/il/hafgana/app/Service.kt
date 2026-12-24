@@ -247,10 +247,11 @@ object Labels {
     fun whenText(e: ProtestEvent, now: Instant, he: Boolean): String {
         val st = e.status(now); val today = now.atZone(ISRAEL).toLocalDate(); val d = e.localDate
         val day = when (d) {
-            null -> ""; today -> if (he) "היום" else "Today"; today.plusDays(1) -> if (he) "מחר" else "Tomorrow"
+            // "Tomorrow at 19:00", written in the small hours: the hour is known, the day is not.
+            null -> if (e.time != null) (if (he) "היום לא ברור" else "Day unclear") else ""; today -> if (he) "היום" else "Today"; today.plusDays(1) -> if (he) "מחר" else "Tomorrow"
             else -> d.format(DateTimeFormatter.ofPattern("EEE d.M", if (he) java.util.Locale("he") else java.util.Locale.ENGLISH))
         }
         val hours = e.time?.let { it + (e.endTime?.let { x -> "–$x" } ?: "") } ?: if (he) "שעה לא צוינה" else "time not stated"
-        return if (st == Status.LIVE && e.time == null) (if (he) "עכשיו" else "Now") else listOf(day, hours).filter { it.isNotEmpty() }.joinToString(" · ")
+        return if (st == Status.LIVE && (e.time == null || d == null)) (if (he) "עכשיו" else "Now") else listOf(day, hours).filter { it.isNotEmpty() }.joinToString(" · ")
     }
 }

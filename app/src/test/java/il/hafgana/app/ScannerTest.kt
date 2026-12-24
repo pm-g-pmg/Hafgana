@@ -184,4 +184,11 @@ class ScannerTest {
         assertTrue(p.outlet.startsWith("ynetx")); assertEquals(60, p.outlet.length); assertEquals(8_000, p.text.length)
         assertTrue(Catalog.sites.all { Scanner.tame(Post(it.name, it.category, "https://a", "", Instant.now())).outlet == it.name })
     }
+
+    @Test fun aCityReportJoinedToASpotCanStillBeCorrected() {
+        fun e(id: String, place: String, url: String, text: String) = event(id, place).copy(date = "2026-12-24", sources = listOf(SourceRef("Channel", Category.NEWS, url, text, 1)))
+        val spot = Places["kaplan"]!!; val o = e("o", "kaplan", "https://t.me/ch/1", "old"); val n = e("n", spot.cityId!!, "https://t.me/ch/1", "new").copy(cancelled = true)
+        val r = Scanner.revise(listOf(o), listOf(n)).single(); assertTrue(r.cancelled); assertEquals("o", r.id); assertEquals("the exact place stays", "kaplan", r.placeId)
+        assertEquals("another place in the same post is not this event", listOf(o), Scanner.revise(listOf(o), listOf(n.copy(placeId = "haifa"))))
+    }
 }

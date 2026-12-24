@@ -79,7 +79,7 @@ fun DetailScreen(e: ProtestEvent, store: Store, now: Instant, back: () -> Unit) 
                             Text(when (e.confidence) {
                                 Confidence.HIGH -> if (e.outlets >= 3) t("${e.outlets} independent outlets reported it.", "${e.outlets} כלי תקשורת בלתי תלויים דיווחו.") else t("Reported by the police.", "דווח על ידי המשטרה.")
                                 Confidence.MEDIUM -> if (e.outlets == 2) t("Two outlets reported it.", "שני כלי תקשורת דיווחו.") else t("Reported by the organisers' side or a traffic service.", "דווח מצד המארגנים או משירות תנועה.")
-                                Confidence.LOW -> t("Only one outlet reported it so far.", "עד כה דיווח על כך מקור אחד בלבד.")
+                                Confidence.LOW -> if (e.sources.all { it.category == Category.X }) t("Only posts on X or in chats so far, no news outlet.", "עד כה רק פוסטים ב-X או בצ'אטים, ללא כלי תקשורת.") else t("Only one outlet reported it so far.", "עד כה דיווח על כך מקור אחד בלבד.")
                             }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }

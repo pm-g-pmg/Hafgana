@@ -78,11 +78,12 @@ class Scanner(
             return events.map { o ->
                 var r = o
                 for (s in o.sources) {
-                    val e = posts[s.url]?.firstOrNull { it.placeId == o.placeId } ?: continue
+                    // A report about the city may have been joined to a spot inside it.
+                    val e = posts[s.url]?.let { l -> l.firstOrNull { it.placeId == o.placeId } ?: l.firstOrNull { it.placeId != null && it.placeId == Places[o.placeId]?.cityId } } ?: continue
                     val n = e.sources[0]
                     if (n.snippet == s.snippet || n.outlet != s.outlet) continue
                     val rest = r.sources.filter { it !== s }
-                    r = if (rest.isEmpty()) e.copy(id = o.id, firstSeen = o.firstSeen) else Merger.join(r.copy(sources = rest), e).let { it.copy(cancelled = it.cancelled || e.cancelled) }
+                    r = if (rest.isEmpty()) e.copy(id = o.id, placeId = o.placeId, firstSeen = o.firstSeen) else Merger.join(r.copy(sources = rest), e).let { it.copy(cancelled = it.cancelled || e.cancelled) }
                 }
                 r
             }

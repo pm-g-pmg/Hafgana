@@ -85,4 +85,10 @@ class ChatsTest {
         for (x in listOf("a@".repeat(2000), "a".repeat(4000), "a@a.".repeat(1000), "05-".repeat(1333), "+1 ".repeat(1333))) { val t = System.nanoTime(); Chats.clean(x); val ms = (System.nanoTime() - t) / 1_000_000; assertTrue("${x.take(6)}: $ms ms", ms < 2000) }
         for (m in listOf("dani@mail.com", "d.c-1@mail.co.il", "דני@דואר.קום")) assertEquals("א ב", Chats.clean("א $m ב"))
     }
+
+    @Test fun chatsConfirmNothing() {
+        val all = Chats.posts(wa, chat(live, true), now) + Chats.posts(tg, chat("כביש 4 חסום כעת במחלף גהה, המון מפגינים במקום", true, "x", "tgchat1"), now)
+        val e = event("a").copy(sources = all.map { SourceRef(it.outlet, it.category, it.url, it.text, now) }); assertEquals(2, e.sources.size); assertEquals(Confidence.LOW, e.confidence)
+        assertEquals("one newspaper and two chats", Confidence.LOW, e.copy(sources = e.sources + SourceRef("ynet", Category.NEWS, "https://y", "s", now)).confidence)
+    }
 }

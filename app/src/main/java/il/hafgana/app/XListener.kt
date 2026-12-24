@@ -92,7 +92,8 @@ object Chats {
             val text = clean(m.getCharSequence("text")?.toString().orEmpty().take(4000)).ifEmpty { return@mapNotNull null }
             // There is no public link. The address only serves to recognise the same text again and cannot be opened.
             val id = MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).take(8).joinToString("") { "%02x".format(it) }
-            Post(if (telegram) "Telegram" else "WhatsApp group", Category.LOCAL, "notification:${if (telegram) "telegram" else "whatsapp"}/$id", text, Instant.ofEpochMilli(at))
+            // Counted like X: a rumour that goes round in chats must not look confirmed by outlets.
+            Post(if (telegram) "Telegram" else "WhatsApp group", Category.X, "notification:${if (telegram) "telegram" else "whatsapp"}/$id", text, Instant.ofEpochMilli(at))
         }.distinctBy { it.url }
     }
 

@@ -28,11 +28,13 @@ class Widget : AppWidgetProvider() {
         private fun draw(c: Context, m: AppWidgetManager, id: Int) {
             val o = m.getAppWidgetOptions(id)
             // A widget knows two heights: the lower one for landscape, the greater one for portrait.
-            val low = rows(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)); val high = rows(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT))
+            val font = c.resources.configuration.fontScale
+            val low = rows(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT), font); val high = rows(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT), font)
             val store = Store.get(c); val now = Instant.now()
             m.updateAppWidget(id, if (low == high) views(c, store, high, now) else RemoteViews(views(c, store, low, now), views(c, store, high, now)))
         }
-        internal fun rows(heightDp: Int) = if (heightDp <= 0) 3 else ((heightDp - 54) / 48).coerceIn(0, 8)
+        /** Two lines of text need more than the usual 48 dp when the phone's font is large. */
+        internal fun rows(heightDp: Int, font: Float = 1f): Int { val row = maxOf(48f, 36 * font); return if (heightDp <= 0) 3 else ((heightDp - 6 - row) / row).toInt().coerceIn(0, 8) }
 
         /** Events near the user's places, or all of them when no place is chosen: live first, then by day and distance. */
         fun events(s: Settings, st: State, now: Instant): List<ProtestEvent> =

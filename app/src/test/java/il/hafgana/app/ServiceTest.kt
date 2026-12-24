@@ -147,7 +147,7 @@ class ServiceTest {
 
     @Test fun widgetFollowsTheScan() {
         val m = AppWidgetManager.getInstance(app); val id = shadowOf(m).createWidget(Widget::class.java, R.layout.widget)
-        widgetEvents(); Widget.update(app); assertTrue(texts(shadowOf(m).getViewFor(id)).any { "Geha" in it }); assertEquals(3, Widget.rows(0)); assertEquals(0, Widget.rows(56)); assertEquals(2, Widget.rows(160))
+        widgetEvents(); Widget.update(app); assertTrue(texts(shadowOf(m).getViewFor(id)).any { "Geha" in it }); assertEquals(3, Widget.rows(0)); assertEquals(0, Widget.rows(56)); assertEquals(2, Widget.rows(160)); assertEquals("large font", 1, Widget.rows(160, 2f))
     }
 
     @Test @Config(qualifiers = "night") fun widgetHasADarkForm() = assertEquals(0xFF172224.toInt(), app.getColor(R.color.widget_bg))
