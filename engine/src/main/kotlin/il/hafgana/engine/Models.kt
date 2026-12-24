@@ -118,7 +118,7 @@ data class ProtestEvent(
         val d = localDate
         if (tense == Tense.PAST) return Status.ENDED
         if (d != null) return if (d < today) Status.ENDED else if (d > today || tense == Tense.FUTURE) Status.UPCOMING else Status.UNKNOWN
-        return if (n - lastReport > 12 * HOUR) Status.ENDED else if (tense == Tense.FUTURE) Status.UPCOMING else Status.UNKNOWN
+        return if (n - lastReport > 12 * HOUR) Status.ENDED else Status.UNKNOWN // no day known: shown, but never alerted
     }
 
     companion object {

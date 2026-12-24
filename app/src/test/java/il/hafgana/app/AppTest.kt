@@ -29,13 +29,16 @@ class AppTest {
     @Before fun reset() { store.edit { Settings(homeCity = "bnei_brak", onboarded = true, radiusKm = 25) }; store.update { State() } }
     @After fun stop() { runCatching { server.shutdown() } }
 
+    /** With the date, because "tomorrow" alone is unclear in the small hours, when the tests may run too. */
+    private val tomorrow get() = ZonedDateTime.now(ISRAEL).plusDays(1).let { "מחר (${it.dayOfMonth}.${it.monthValue})" }
+
     private fun scan() {
         val at = ZonedDateTime.now(ISRAEL).minusMinutes(5).format(DateTimeFormatter.RFC_1123_DATE_TIME)
         fun item(t: String, n: Int) = "<item><title>$t</title><link>https://x/$n</link><pubDate>$at</pubDate></item>"
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(r: RecordedRequest) = when (r.path) {
                 "/a" -> MockResponse().setBody("<rss><channel>" + item("כביש 4 חסום כעת במחלף גהה: מפגינים חרדים חוסמים את הכביש במחאה על מעצר עריק, ההפגנה הוכרזה בלתי חוקית", 1) +
-                    item("כוח קפלן: מחר בשעה 19:00 הפגנה נגד הממשלה בצומת קפלן, באישור המשטרה", 2) + item("מחר ב-20:00 הפגנה בחיפה, מרכז חורב, להשבת החטופים", 3) + "</channel></rss>")
+                    item("כוח קפלן: $tomorrow בשעה 19:00 הפגנה נגד הממשלה בצומת קפלן, באישור המשטרה", 2) + item("$tomorrow ב-20:00 הפגנה בחיפה, מרכז חורב, להשבת החטופים", 3) + "</channel></rss>")
                 else -> MockResponse().setResponseCode(403)
             }
         }
@@ -74,7 +77,7 @@ class AppTest {
         val at = ZonedDateTime.now(ISRAEL).minusMinutes(5).format(DateTimeFormatter.RFC_1123_DATE_TIME)
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(r: RecordedRequest) = MockResponse().setBody(if (r.path == "/f") "<rss><channel><item><title>אלו הצמתים שבהם ייערכו מחר הפגנות</title><link>${server.url("/art")}</link><pubDate>$at</pubDate></item></channel></rss>"
-                else "<p>מחר בשעה 19:00 יתקיימו הפגנות נגד הממשלה בצומת כרכור, בצומת רעננה ובצומת פולג.</p>")
+                else "<p>$tomorrow בשעה 19:00 יתקיימו הפגנות נגד הממשלה בצומת כרכור, בצומת רעננה ובצומת פולג.</p>")
         }
         server.start()
         val s = Scanner(store, ctx.cacheDir, listOf(Feed("f", "Site", Kind.RSS, Category.NEWS, server.url("/f").toString(), listOf("Site"))))

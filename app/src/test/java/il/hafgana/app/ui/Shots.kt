@@ -44,7 +44,7 @@ object Sample {
     val several = listOf(geha,
         event("kaplan", 1, "19:00", by = listOf("Kaplan Force / כוח קפלן"), legal = Legal.LICENSED, quote = "ההפגנה תתקיים באישור המשטרה", sources = listOf(report("Kaplan Force", 90, Category.ACTIVIST), report("Haaretz", 60)), end = "21:30"),
         event("horev", 1, "20:00", listOf(EventType.VIGIL), Reason.HOSTAGES, listOf("Hostages Families Forum / מטה משפחות החטופים"), Legal.USUALLY_EXEMPT),
-        event("chords_bridge", liveMin = 34, type = listOf(EventType.MARCH), reason = Reason.LABOUR, by = listOf("Histadrut / ההסתדרות"), roads = listOf("1", "50"), sources = listOf(report("Kan", 34), report("Walla", 41))),
+        event("chords_bridge", liveMin = 34, type = listOf(EventType.MARCH), reason = Reason.LABOUR, by = listOf("Histadrut / ההסתדרות"), roads = listOf("1", "50"), sources = listOf(report("Kan", 34), report("Walla", 41, text = "אלפי עובדים צועדים כעת בכניסה לירושלים, גשר המיתרים חסום לתנועה"))),
         event("sakhnin", 2, "17:30", listOf(EventType.RALLY), Reason.ARAB_CRIME, sources = listOf(report("Arab48", 200, Category.ARAB), report("Haaretz", 100), report("Walla", 90))),
         event("tapuach", 0, null, listOf(EventType.CLASHES), Reason.SETTLEMENT, legal = Legal.UNLICENSED, tense = Tense.UNKNOWN),
         event("beer_sheva", 3, null, listOf(EventType.STRIKE), Reason.LABOUR), event("shabbat_sq", 3, "12:00", listOf(EventType.PRAYER), Reason.RELIGION), event("paris_sq", 4, "18:00", listOf(EventType.CONVOY), Reason.RIGHT),

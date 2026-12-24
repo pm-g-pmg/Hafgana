@@ -81,7 +81,8 @@ object Merger {
                 if (exact >= 0) exact else out.indices.filter { same(out[it], e) }.singleOrNull() ?: -1
             }
             // An undated report stands alone only if it names a place and is not about the past; its time is shown as unclear.
-            if (i < 0) { if (e.date == null) { if (e.tense == Tense.UNKNOWN && e.placeId != null && e.placeId != Places.NATIONWIDE) out += e } else if (e.placeId != null || e.roads.isNotEmpty() || e.time != null || e.tense == Tense.FUTURE) out += e } else out[i] = join(out[i], e)
+            // A plan needs an hour as well ("tomorrow at 19:00", written at one in the night, when "tomorrow" can be either day).
+            if (i < 0) { if (e.date == null) { if ((e.tense == Tense.UNKNOWN || e.tense == Tense.FUTURE && e.time != null) && e.placeId != null && e.placeId != Places.NATIONWIDE) out += e } else if (e.placeId != null || e.roads.isNotEmpty() || e.time != null || e.tense == Tense.FUTURE) out += e } else out[i] = join(out[i], e)
         }
         val cutoff = now.toEpochMilli() - 3 * 24 * ProtestEvent.HOUR
         return out.distinctBy { it.id }.filter { it.lastReport > cutoff || (it.start?.isAfter(now) ?: false) || (it.localDate?.let { d -> d >= now.atZone(ISRAEL).toLocalDate() } ?: false) }

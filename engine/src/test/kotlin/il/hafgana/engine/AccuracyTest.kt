@@ -90,6 +90,16 @@ class AccuracyTest {
         assertEquals(LocalDate.of(2026, 12, 24), Extractor.date("הפגנה מחר, חמישי, בחיפה", LocalDate.of(2026, 12, 24), false, 0))
         assertEquals(LocalDate.of(2026, 12, 25), Extractor.date("הפגנה מחר בחיפה", LocalDate.of(2026, 12, 24), false, 9))
     }
+    @Test fun unclearTomorrowIsKeptWithoutAlert() {
+        val night = Instant.parse("2026-12-23T23:10:00Z"); val morning = night.plusSeconds(8 * 3600)
+        fun read(s: String, at: Instant, url: String) = Extractor.extract(Post("t", Category.NEWS, url, s, at))
+        val first = Merger.merge(emptyList(), read("מחר בשעה 19:00 הפגנה נגד הממשלה בצומת קפלן", night, "https://x/1"), night)
+        assertEquals(listOf("kaplan" to null), first.map { it.placeId to it.date }); assertEquals(Status.UNKNOWN, first[0].status(night))
+        assertFalse(Ranker.shouldAlert(first[0], null, null, Confidence.LOW, night))
+        // A later report with the day completes it.
+        val then = Merger.merge(first, read("הפגנה נגד הממשלה היום בשעה 19:00 בצומת קפלן", morning, "https://x/2"), morning).single()
+        assertEquals("2026-12-24", then.date); assertEquals(first[0].id, then.id); assertEquals(Status.UPCOMING, then.status(morning))
+    }
     @Test fun daysAndRanges() {
         val wed = LocalDate.of(2026, 12, 23)
         assertEquals(LocalDate.of(2026, 12, 26), Extractor.date("ההפגנה במוצ\"ש", wed))
