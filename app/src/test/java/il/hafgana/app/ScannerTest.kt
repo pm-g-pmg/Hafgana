@@ -164,4 +164,23 @@ class ScannerTest {
         run(s); assertEquals(1, store.state.value.xCount); assertEquals("12", store.state.value.xSince); assertEquals("https://x.com/rep/status/12", store.state.value.events.single().sources[0].url)
         run(s); assertTrue(asked.last { it.startsWith("/2/") }.contains("since_id=12")); assertEquals(2, store.state.value.xCount)
     }
+
+    @Test fun anXMarkThatIsTooOldIsGivenUp() {
+        store.edit { it.copy(xToken = "k") }; store.update { it.copy(xSince = "12", lastScan = now - 60_000) }
+        answer = { r -> if ("since_id" in r.path!!) MockResponse().setResponseCode(400) else if (r.path!!.startsWith("/2/")) ok("{}") else ok(feed()) }
+        val s = Scanner(store, tmp.newFolder(), listOf(rss("a")), server.url("/").toString().removeSuffix("/"), clock = { now })
+        run(s); assertFalse(store.state.value.health["x"]!!.ok); run(s); assertTrue("X works again", store.state.value.health["x"]!!.ok)
+    }
+
+    @Test fun samePostIsReadOnceAndAChangedOneAgain() {
+        var text = plan; answer = { ok("<rss><channel><item><title>$text</title><link>https://x.co.il/1</link><pubDate>${date(1_800_000_000_000 - 300_000).format(DateTimeFormatter.RFC_1123_DATE_TIME)}</pubDate></item></channel></rss>") }
+        now = 1_800_000_000_000; val s = scanner(rss("a")); repeat(3) { run(s) }; assertEquals(1, s.extracted.size); assertEquals(1, store.state.value.events.size)
+        text = plan.replace("קפלן", "כרכור"); run(s); assertEquals(2, s.extracted.size); assertTrue("karkur" in places())
+    }
+
+    @Test fun outletNamesAndLongTextsAreTamed() {
+        val p = Scanner.tame(Post("yn\u202eet\n" + "x".repeat(500), Category.NEWS, "https://a", "a".repeat(1_000_000), Instant.now()))
+        assertTrue(p.outlet.startsWith("ynetx")); assertEquals(60, p.outlet.length); assertEquals(8_000, p.text.length)
+        assertTrue(Catalog.sites.all { Scanner.tame(Post(it.name, it.category, "https://a", "", Instant.now())).outlet == it.name })
+    }
 }

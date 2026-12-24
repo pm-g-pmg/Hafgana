@@ -217,17 +217,20 @@ object Locator {
         val lm = c.getSystemService(LocationManager::class.java)
         keep(store, lm.getProviders(true).mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time } ?: return)
     }
+    /** A new position rewrites the whole state file, which must not happen on the main thread. */
+    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
+    fun current(c: Context, store: Store) { val app = c.applicationContext; worker.execute { runCatching { ask(app, store) } } }
     @SuppressLint("MissingPermission")
     @Suppress("DEPRECATION")
-    fun current(c: Context, store: Store) {
+    private fun ask(c: Context, store: Store) {
         refresh(c, store)
         if (!store.settings.value.useGps || !allowed(c)) return
         val lm = c.getSystemService(LocationManager::class.java)
         val p = lm.getProviders(true).firstOrNull { it == LocationManager.NETWORK_PROVIDER } ?: lm.getProviders(true).firstOrNull { it == LocationManager.GPS_PROVIDER } ?: return
         runCatching {
-            if (Build.VERSION.SDK_INT >= 30) lm.getCurrentLocation(p, null, ContextCompat.getMainExecutor(c)) { l -> if (l != null) keep(store, l) }
+            if (Build.VERSION.SDK_INT >= 30) lm.getCurrentLocation(p, null, worker) { l -> if (l != null) keep(store, l) }
             else lm.requestSingleUpdate(p, object : android.location.LocationListener {
-                override fun onLocationChanged(l: android.location.Location) = keep(store, l)
+                override fun onLocationChanged(l: android.location.Location) { worker.execute { keep(store, l) } }
                 @Deprecated("Needed below Android 10") override fun onStatusChanged(p: String?, s: Int, b: android.os.Bundle?) {}
                 override fun onProviderEnabled(p: String) {}
                 override fun onProviderDisabled(p: String) {}

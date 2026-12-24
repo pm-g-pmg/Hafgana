@@ -48,11 +48,11 @@ fun SourcesScreen(st: State, s: Settings, now: Instant, settings: () -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Gauge(ok, Catalog.sourceCount)
                     Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
-                        Text(t("$ok of ${Catalog.sourceCount} websites and channels reachable", "$ok מתוך ${Catalog.sourceCount} אתרים וערוצים זמינים"), style = MaterialTheme.typography.titleMedium)
+                        Text(t("$ok of ${Catalog.sourceCount} websites and channels covered", "$ok מתוך ${Catalog.sourceCount} אתרים וערוצים מכוסים"), style = MaterialTheme.typography.titleMedium)
                         Text(lastCheck(st.lastScan, now, he), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                Text(t("Every check searches all outlets through Google News and reads Telegram channels and some sites directly. Each site is also searched by itself every 15 minutes.", "בכל בדיקה נסרקים כל כלי התקשורת דרך Google News, וערוצי טלגרם וחלק מהאתרים ישירות. כל אתר נסרק גם בנפרד כל 15 דקות."),
+                Text(t("Every check searches all outlets through Google News and reads Telegram channels and some sites directly. The sites are also searched in small groups, each about every ${3 * s.intervalMin} minutes.", "בכל בדיקה נסרקים כל כלי התקשורת דרך Google News, וערוצי טלגרם וחלק מהאתרים ישירות. האתרים נסרקים גם בקבוצות קטנות, כל קבוצה בערך כל ${3 * s.intervalMin} דקות."),
                     Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

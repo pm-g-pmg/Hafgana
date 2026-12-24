@@ -37,7 +37,9 @@ fun Main(store: Store, opened: MutableState<String?>) {
     val state by store.state.collectAsState(); val s by store.settings.collectAsState()
     var tab by rememberSaveable { mutableStateOf(Tab.EVENTS) }
     var filters by rememberSaveable(stateSaver = Filters.Saver) { mutableStateOf(Filters()) }
-    val now by produceState(Instant.now(), state.events) { while (true) { value = Instant.now(); delay(30_000) } }
+    // The clock behind delay() stands still while the phone sleeps, so the time is also taken anew whenever the user comes back.
+    val back = rememberReturns(); var now by remember { mutableStateOf(Instant.now()) }
+    LaunchedEffect(state.events, back) { while (true) { now = Instant.now(); delay(30_000) } }
     val c = LocalContext.current
     // The home-screen widget follows the language and the places chosen here.
     LaunchedEffect(s.hebrew, s.homeCity, s.useGps, s.watched, s.radiusKm) { Widget.update(c) }

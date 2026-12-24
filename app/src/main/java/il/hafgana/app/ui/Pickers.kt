@@ -75,10 +75,15 @@ fun HomeRow(store: Store) {
 @Composable
 fun GpsRow(store: Store) {
     val c = LocalContext.current; val s by store.settings.collectAsState()
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r -> if (r.values.any { it }) { store.edit { it.copy(useGps = true) }; Locator.current(c, store) } }
-    SwitchRow(t("Use my current location", "השתמש במיקום הנוכחי"), s.useGps, R.drawable.ic_gps, t("Your location stays on this phone.", "המיקום נשאר בטלפון הזה בלבד.")) { on ->
+    var refused by rememberSaveable { mutableStateOf(false) }; val allowed = remember(rememberReturns(), refused) { Locator.allowed(c) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r -> refused = r.values.none { it }; if (!refused) { store.edit { it.copy(useGps = true) }; Locator.current(c, store) } }
+    SwitchRow(t("Use my current location", "השתמש במיקום הנוכחי"), s.useGps, R.drawable.ic_gps, t("Taken when you open the app. It stays on this phone.", "מתעדכן כשפותחים את האפליקציה. נשאר בטלפון הזה בלבד.")) { on ->
         if (!on) store.edit { it.copy(useGps = false) } else if (Locator.allowed(c)) { store.edit { it.copy(useGps = true) }; Locator.current(c, store) }
         else ask.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+    }
+    // After two refusals Android no longer asks, and the switch alone would seem dead.
+    if (!allowed && (refused || s.useGps)) Notice(R.drawable.ic_warning, t("Android does not let this app see your location. A home city works too.", "אנדרואיד אינו מאפשר לאפליקציה לראות את המיקום. אפשר גם לבחור עיר מגורים."), t("Settings", "הגדרות"), Modifier.padding(vertical = 6.dp)) {
+        runCatching { c.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${c.packageName}"))) }
     }
 }
 

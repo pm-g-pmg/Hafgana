@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import il.hafgana.engine.*
 import java.time.Instant
@@ -16,8 +17,11 @@ import java.time.format.DateTimeFormatter
 object Alerts {
     enum class Kind { NEW, LIVE, CANCELLED }
 
-    /** Home or GPS, and the watched places. */
-    fun anchors(s: Settings, st: State): List<Here> = listOfNotNull(Store.here(s, st)) + s.watched.mapNotNull { id -> Places[id]?.let { Here(it.lat, it.lon) } }
+    /** Places with a name: the watched ones, and home while the position comes from GPS. That position is only renewed when the app is opened, so home must go on counting. */
+    private fun named(s: Settings) = (if (s.useGps) listOfNotNull(s.homeCity) else emptyList()) + s.watched
+
+    /** Where the user is (GPS, else home), then home and the watched places. */
+    fun anchors(s: Settings, st: State): List<Here> = (listOfNotNull(Store.here(s, st)) + named(s).mapNotNull { id -> Places[id]?.let { Here(it.lat, it.lon) } }).distinct()
 
     /** Close enough to any of the user's places (always true without a place or with "all Israel"). */
     fun near(e: ProtestEvent, s: Settings, st: State): Boolean {
@@ -49,8 +53,8 @@ object Alerts {
     fun text(e: ProtestEvent, s: Settings, st: State, now: Instant): String {
         val he = s.hebrew
         val home = Store.here(s, st)
-        // Distance from home or GPS; if a watched place is the closer one, it is named.
-        val best = s.watched.mapNotNull { Places[it] }.mapNotNull { p -> Ranker.distance(e, Here(p.lat, p.lon))?.let { p to it } }.minByOrNull { it.second }
+        // Distance from home or GPS; if a watched place (or home, while GPS is used) is the closer one, it is named.
+        val best = named(s).mapNotNull { Places[it] }.mapNotNull { p -> Ranker.distance(e, Here(p.lat, p.lon))?.let { p to it } }.minByOrNull { it.second }
         val own = Ranker.distance(e, home)
         val km = if (best != null && (own == null || best.second < own)) Labels.km(best.second, he) + (if (he) " מ" else " from ") + (if (he) best.first.he else best.first.en) else own?.let { Labels.km(it, he) }
         return listOfNotNull(Labels.whenText(e, now, he), km, (if (he) e.reason.he else e.reason.en).takeIf { e.reason != Reason.UNKNOWN }).joinToString(" · ")
@@ -60,8 +64,8 @@ object Alerts {
     fun digest(kind: Kind, list: List<ProtestEvent>, s: Settings, st: State, now: Instant): String {
         val he = s.hebrew; val n = list.size
         val near = if (s.radiusKm == null || anchors(s, st).isEmpty()) "" else if (he) " קרוב אליכם" else " near you"
-        val head = if (he) "$n הפגנות$near" else "$n demonstrations$near"
-        if (kind == Kind.CANCELLED) return if (he) "$n הפגנות$near בוטלו" else "$n demonstrations$near were cancelled"
+        val head = (if (n == 1) (if (he) "הפגנה אחת" else "1 demonstration") else if (he) "$n הפגנות" else "$n demonstrations") + near
+        if (kind == Kind.CANCELLED) return head + if (he) (if (n == 1) " בוטלה" else " בוטלו") else if (n == 1) " was cancelled" else " were cancelled"
         val live = list.count { it.status(now) == Status.LIVE }
         if (live == n) return if (he) "$head עכשיו" else "$head now"
         if (live > 0) return if (he) "$head, מהן $live עכשיו" else "$head, $live of them now"
@@ -77,11 +81,14 @@ object Alerts {
 }
 
 object Notifier {
-    private val hm = DateTimeFormatter.ofPattern("HH:mm").withZone(ISRAEL)
+    private val hm = DateTimeFormatter.ofPattern("HH:mm")
+    private val dhm = DateTimeFormatter.ofPattern("d.M HH:mm")
     /** Up to this many are shown one by one, more become a single summary. */
     const val SINGLE = 3
     private const val EVENT = 3
     private const val DIGEST = 4
+    private const val IDS = "hafgana.ids"
+    private const val HELD = "hafgana.held"
 
     fun channels(c: Context) {
         val m = c.getSystemService(NotificationManager::class.java); val he = Store.get(c).settings.value.hebrew
@@ -97,7 +104,9 @@ object Notifier {
     fun ongoing(c: Context, store: Store, offline: Boolean = false): Notification {
         val he = store.settings.value.hebrew; val st = store.state.value; val now = Instant.now()
         val live = st.events.count { it.status(now) == Status.LIVE }; val soon = st.events.count { it.status(now) == Status.UPCOMING }
-        val last = if (st.lastScan == 0L) "–" else hm.format(Instant.ofEpochMilli(st.lastScan))
+        // An hour alone would make yesterday's check look current.
+        val at = Instant.ofEpochMilli(st.lastScan).atZone(ISRAEL)
+        val last = if (st.lastScan == 0L) "–" else at.format(if (at.toLocalDate() == now.atZone(ISRAEL).toLocalDate()) hm else dhm)
         return NotificationCompat.Builder(c, "run").setSmallIcon(R.drawable.ic_megaphone).setOngoing(true).setOnlyAlertOnce(true).setSilent(true).setShowWhen(false)
             .setContentTitle(if (he) "$live פעילות · $soon צפויות" else "$live live · $soon upcoming")
             .setContentText((if (offline) (if (he) "אין חיבור לאינטרנט · " else "No internet · ") else "") + if (he) "בדיקה אחרונה $last" else "Last checked $last").setContentIntent(open(c, null)).build()
@@ -108,11 +117,12 @@ object Notifier {
 
     /** Serialised: the service, the job and the notification listener may all arrive here at once. */
     @Synchronized fun alert(c: Context, store: Store, now: Instant = Instant.now()) {
-        val s = store.settings.value; val st = store.state.value; val he = s.hebrew
+        val s = store.settings.value; val st = store.state.value
         val m = c.getSystemService(NotificationManager::class.java)
         if (!m.areNotificationsEnabled()) return
         val due = if (s.alerts) Alerts.due(s, st, now) else emptyMap()
         val quiet = Quiet.active(s, now, Store.here(s, st))
+        refreshDigests(c, m, s, st, now, if (quiet) emptySet() else due[Alerts.Kind.LIVE].orEmpty().map { it.id }.toSet())
         refresh(c, m, s, st, now, if (quiet) emptySet() else due.values.flatten().map { it.id }.toSet())
         if (!s.alerts) return
         if (quiet) { if (due.isNotEmpty() && !st.held) store.update { it.copy(held = true) }; return }
@@ -120,26 +130,20 @@ object Notifier {
 
         // Only the first notification of a round makes a sound.
         var loud = true
-        val here = Store.here(s, st)
         val shown = m.activeNotifications.filter { it.id == DIGEST }.map { it.tag }.toSet()
         var digest = if (Alerts.Kind.NEW.name in shown) st.digest else emptySet()
-        fun summary(kind: Alerts.Kind, list: List<ProtestEvent>, title: String) {
-            val lines = Ranker.sort(list, Sort.SMART, here, now).map { "${Alerts.title(it, now, he)} · ${Labels.whenText(it, now, he)}" }
-            val style = NotificationCompat.InboxStyle().also { b -> lines.take(6).forEach { b.addLine(it) }; if (lines.size > 6) b.setSummaryText(if (he) "ועוד ${lines.size - 6}" else "+${lines.size - 6} more") }
-            m.notify(kind.name, DIGEST, base(c, title, lines.first(), loud).setStyle(style).setNumber(list.size).setContentIntent(open(c, null)).build()); loud = false
-        }
         val all = due.values.flatten()
         if (st.held && all.size > 1) {
-            summary(Alerts.Kind.NEW, all, if (due.keys == setOf(Alerts.Kind.NEW)) Alerts.digest(Alerts.Kind.NEW, all, s, st, now) else if (he) "${all.size} עדכונים מזמן השקט" else "${all.size} updates from quiet time")
+            m.notify(Alerts.Kind.NEW.name, DIGEST, summary(c, Alerts.Kind.NEW, all, due.keys != setOf(Alerts.Kind.NEW), s, st, now, loud))
             digest = all.map { it.id }.toSet()
         } else for (kind in Alerts.Kind.entries) {
             val list = due[kind] ?: continue
-            if (list.size <= SINGLE) for (e in Ranker.sort(list, Sort.SMART, here, now)) { post(c, m, e, s, st, now, loud); loud = false }
+            if (list.size <= SINGLE) for (e in Ranker.sort(list, Sort.SMART, Store.here(s, st), now)) { post(c, m, e, s, st, now, loud); loud = false }
             else {
                 // A summary still on the screen is extended rather than replaced.
                 val before = if (kind == Alerts.Kind.NEW) st.events.filter { it.id in digest && it.id !in list.map { x -> x.id } && it.status(now) <= Status.UPCOMING } else emptyList()
                 val whole = list + before
-                summary(kind, whole, Alerts.digest(kind, whole, s, st, now))
+                m.notify(kind.name, DIGEST, summary(c, kind, whole, false, s, st, now, loud)); loud = false
                 if (kind == Alerts.Kind.NEW) digest = whole.map { it.id }.toSet()
             }
         }
@@ -147,6 +151,38 @@ object Notifier {
             val ids = x.events.map { it.id }.toSet()
             x.copy(alerted = (x.alerted + all.map { it.id }).intersect(ids), alertedLive = (x.alertedLive + all.filter { it.status(now) == Status.LIVE }.map { it.id }).intersect(ids),
                 alertedCancelled = (x.alertedCancelled + due[Alerts.Kind.CANCELLED].orEmpty().map { it.id }).intersect(ids), digest = digest.intersect(ids), held = false)
+        }
+    }
+
+    /** Several events in one notification. [held]: news of different kinds from quiet time. The ids travel along, so that the text can be kept true later. */
+    private fun summary(c: Context, kind: Alerts.Kind, list: List<ProtestEvent>, held: Boolean, s: Settings, st: State, now: Instant, loud: Boolean): Notification {
+        val he = s.hebrew
+        val title = if (!held) Alerts.digest(kind, list, s, st, now) else if (he) (if (list.size == 1) "עדכון אחד מזמן השקט" else "${list.size} עדכונים מזמן השקט") else if (list.size == 1) "1 update from quiet time" else "${list.size} updates from quiet time"
+        val lines = Ranker.sort(list, Sort.SMART, Store.here(s, st), now).map { "${Alerts.title(it, now, he)} · ${Labels.whenText(it, now, he)}" }
+        val style = NotificationCompat.InboxStyle().also { b -> lines.take(6).forEach { b.addLine(it) }; if (lines.size > 6) b.setSummaryText(if (he) "ועוד ${lines.size - 6}" else "+${lines.size - 6} more") }
+        return base(c, title, lines.first(), loud).setStyle(style).setNumber(list.size).setContentIntent(open(c, null))
+            .addExtras(Bundle().apply { putStringArray(IDS, list.map { it.id }.toTypedArray()); putBoolean(HELD, held) }).build()
+    }
+
+    /** "12 demonstrations tomorrow" is wrong after midnight, and "now" is wrong once they are over: summaries still on screen are corrected without a sound. */
+    private fun refreshDigests(c: Context, m: NotificationManager, s: Settings, st: State, now: Instant, starting: Set<String>) {
+        fun ids(n: Notification) = n.extras.getStringArray(IDS).orEmpty().toSet()
+        fun look(n: Notification) = n.extras.run { listOf(getCharSequence(Notification.EXTRA_TITLE), getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.joinToString("\n"), getCharSequence(Notification.EXTRA_SUMMARY_TEXT)).map { it?.toString() } }
+        val active = m.activeNotifications; val today = now.atZone(ISRAEL).toLocalDate()
+        // What has been announced as started by itself no longer belongs in the summary of plans.
+        val started = starting + active.filter { it.id == EVENT }.map { it.tag } + active.filter { it.id == DIGEST && it.tag == Alerts.Kind.LIVE.name }.flatMap { ids(it.notification) }
+        for (a in active) {
+            val kind = Alerts.Kind.entries.firstOrNull { a.id == DIGEST && it.name == a.tag } ?: continue
+            val mine = ids(a.notification); val held = a.notification.extras.getBoolean(HELD); if (mine.isEmpty()) continue
+            val left = st.events.filter { it.id in mine }.filter { e ->
+                val x = e.status(now)
+                when { held -> x != Status.ENDED && (x != Status.CANCELLED || (e.localDate ?: today) >= today)
+                    kind == Alerts.Kind.NEW -> x == Status.UPCOMING || x == Status.LIVE && e.id !in started
+                    kind == Alerts.Kind.LIVE -> x == Status.LIVE; else -> x == Status.CANCELLED && (e.localDate ?: today) >= today }
+            }
+            if (left.isEmpty()) { m.cancel(a.tag, DIGEST); continue }
+            val n = summary(c, kind, left, held, s, st, now, false)
+            if (look(n) != look(a.notification)) m.notify(a.tag, DIGEST, n)
         }
     }
 

@@ -80,7 +80,7 @@ fun EventsScreen(store: Store, st: State, s: Settings, now: Instant, online: Boo
                 if (rows.isEmpty()) item("empty") {
                     if (current.isNotEmpty()) EmptyState(R.drawable.ic_search, t("Nothing matches", "אין תוצאות"),
                         if (query.isNotBlank()) t("No event fits “${query.trim()}”${if (filters.count > 0) " together with these filters" else ""}. You can search by place, organiser or road, in Hebrew or English.", "אין אירוע שמתאים ל„${query.trim()}”${if (filters.count > 0) " יחד עם הסינון" else ""}. אפשר לחפש לפי מקום, מארגן או כביש, בעברית או באנגלית.")
-                        else t("${Words.events(current.size, false)} are hidden by your filters.", "הסינון מסתיר ${Words.events(current.size, true)}."),
+                        else t("${Words.events(current.size, false)} ${if (current.size == 1) "is" else "are"} hidden by your filters.", "הסינון מסתיר ${Words.events(current.size, true)}."),
                         action = t("Clear search and filters", "נקה חיפוש וסינון")) { query = ""; setFilters(Filters()) }
                     else NothingYet(st, s, online, scanning, now) { ScanService.start(c, true) }
                 }

@@ -37,6 +37,9 @@ class Scanner(
     /** Feeds that keep failing are asked less often: 1, 2, 4 … up to 12 scans apart. */
     private val failures = ConcurrentHashMap<String, Int>()
     private val skip = ConcurrentHashMap<String, Int>()
+    /** Most posts are in the feed again five minutes later. Reading one costs many patterns, so the result is kept. Only used while [once] is held. */
+    internal val extracted = object : LinkedHashMap<String, List<ProtestEvent>>(256, .75f, true) { override fun removeEldestEntry(e: Map.Entry<String, List<ProtestEvent>>) = size > REMEMBERED }
+    private fun extract(p: Post) = extracted.getOrPut("${p.outlet}|${p.url}|${p.published}|${p.text.length}|${p.text.hashCode()}") { runCatching { Extractor.extract(p) }.getOrDefault(emptyList()) }
 
     companion object {
         const val TURNS = 3
@@ -62,6 +65,11 @@ class Scanner(
         private fun site(host: String): String = host.split('.').let { p -> p.takeLast(if (p.size > 2 && p.last().length == 2 && p[p.size - 2].length <= 4) 3 else 2) }.joinToString(".")
         /** Articles are opened only on the site whose feed named them. */
         fun sameSite(a: String, b: String): Boolean { val x = a.toHttpUrlOrNull() ?: return false; val y = b.toHttpUrlOrNull() ?: return false; return site(x.host) == site(y.host) }
+
+        /** A feed is not trusted to keep names and texts short or free of characters that turn the writing direction around. */
+        internal fun tame(p: Post): Post = p.copy(outlet = p.outlet.filter { !it.isISOControl() && Character.getType(it) != Character.FORMAT.toInt() }.trim().take(60), text = p.text.take(MAX_TEXT))
+        private const val MAX_TEXT = 8_000
+        private const val REMEMBERED = 4_000
 
         /** A corrected post keeps its address, which the merger takes as "already known". Here the old wording gives way to the new one. */
         fun revise(events: List<ProtestEvent>, fresh: List<ProtestEvent>): List<ProtestEvent> {
@@ -155,7 +163,7 @@ class Scanner(
             }
         }
         val fromX = x.await()
-        val posts = tasks.awaitAll().flatten() + fromX.posts
+        val posts = (tasks.awaitAll().flatten() + fromX.posts).filter { it.url.length <= 2_000 }.map(::tame)
 
         // Not one answer of any kind: the connection is at fault, not the sources.
         if (errors.isNotEmpty() && health.values.none { it.ok } && errors.values.all { it is IOException && it !is BadAnswer }) {
@@ -171,7 +179,7 @@ class Scanner(
         val articles = ConcurrentHashMap<String, Int>()
         val listed = read(posts, now, mem.articles, articles)
         val fresh = posts.filter { it.published > now.minusSeconds(48 * 3600) && it.published < now.plusSeconds(3600) && (it.url.startsWith("https://") || it.url.startsWith("http://")) }
-            .sortedBy { it.published }.flatMap { p -> runCatching { Extractor.extract(p) }.getOrDefault(emptyList()) } + listed
+            .sortedBy { it.published }.flatMap(::extract) + listed
         val known = feeds.map { it.id }.toSet() + "x"
         val ok = health.filterValues { it.ok }.keys
         // Events and the marks of what has been read are saved in one write.
@@ -236,7 +244,7 @@ class Scanner(
 
     /** Adds posts that arrive outside a scan, such as notifications. [strict]: only a stated place together with a date, an hour or "now". */
     fun ingest(posts: List<Post>, strict: Boolean = false): Boolean {
-        val fresh = posts.flatMap { p -> runCatching { Extractor.extract(p) }.getOrDefault(emptyList()) }
+        val fresh = posts.map(::tame).flatMap { p -> runCatching { Extractor.extract(p) }.getOrDefault(emptyList()) }
             .filter { !strict || Places[it.placeId] != null && (it.date != null || it.liveSeen != null) && it.tense != Tense.PAST }
         if (fresh.isNotEmpty()) store.update { it.copy(events = Merger.merge(it.events, fresh, Instant.ofEpochMilli(clock()))) }
         return fresh.isNotEmpty()
@@ -292,6 +300,8 @@ class Scanner(
             health["x"] = Health(true, list.size, null, at)
             XPage(list, list.map { it.url.substringAfterLast('/') }.maxWithOrNull(compareBy<String> { it.length }.thenBy { it }))
         } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            // X refuses a mark older than a week, for example when the key was away for some time; without it the next check starts afresh.
+            if (e is HttpError && e.code == 400 && st.xSince != null) store.update { it.copy(xSince = null) }
             if (e is HttpError) health["x"] = Health(false, 0, when (e.code) { 401 -> "X rejected the key"; 402 -> "No X credit left"; 429 -> "X rate limit"; else -> e.message ?: "Error" }, at)
             else health["x"] = Health(false, 0, e.message ?: "Error", at)
             XPage(emptyList())

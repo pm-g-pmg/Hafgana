@@ -56,8 +56,32 @@ class AlertTest {
         fun d(k: Alerts.Kind, he: Boolean, vararg e: ProtestEvent, set: Settings = s) = Alerts.digest(k, e.toList(), set.copy(hebrew = he), st, noon)
         val a = plan("a"); val b = plan("b", "2026-12-23", "18:00"); val live = event("l", now = noon) { copy(liveSeen = noon.toEpochMilli()) }
         assertEquals("2 הפגנות קרוב אליכם מחר מ-19:00", d(Alerts.Kind.NEW, true, a, a)); assertEquals("2 demonstrations near you, the first today from 18:00", d(Alerts.Kind.NEW, false, a, b))
-        assertEquals("2 demonstrations near you, 1 of them now", d(Alerts.Kind.NEW, false, a, live)); assertEquals("1 demonstrations now", d(Alerts.Kind.LIVE, false, live, set = s.copy(radiusKm = null)))
-        assertEquals("2 demonstrations near you were cancelled", d(Alerts.Kind.CANCELLED, false, a, b)); assertEquals("1 demonstrations near you on 30 Dec", d(Alerts.Kind.NEW, false, plan("c", "2026-12-30", null)))
+        assertEquals("2 demonstrations near you, 1 of them now", d(Alerts.Kind.NEW, false, a, live)); assertEquals("1 demonstration now", d(Alerts.Kind.LIVE, false, live, set = s.copy(radiusKm = null)))
+        assertEquals("2 demonstrations near you were cancelled", d(Alerts.Kind.CANCELLED, false, a, b)); assertEquals("1 demonstration near you on 30 Dec", d(Alerts.Kind.NEW, false, plan("c", "2026-12-30", null)))
+    }
+
+    @Test fun summaryOnScreenStaysTrueOverMidnightAndGoesAtTheEnd() {
+        events(*(1..5).map { plan("e$it", time = "16:00", place = listOf("geha", "kaplan", "bnei_brak", "tel_aviv", "ramat_gan")[it - 1]) }.toTypedArray()); alert(noon)
+        assertEquals(listOf("5 demonstrations near you tomorrow from 16:00"), titles())
+        alert(at("2026-12-24T08:00:00")); assertEquals(listOf("5 demonstrations near you today from 16:00"), titles()); assertTrue("corrected without a sound", loud().isEmpty())
+        change("e1") { copy(cancelled = true) }; alert(at("2026-12-24T08:05:00")); assertTrue(titles().toString(), "4 demonstrations near you today from 16:00" in titles())
+        alert(at("2026-12-24T16:05:00")); assertEquals("one summary, of what has begun", 1, shown().count { it.tag in setOf("NEW", "LIVE") }); assertTrue("4 demonstrations near you now" in titles())
+        alert(at("2026-12-24T20:00:00")); assertTrue(titles().toString(), titles().none { "now" in it })
+        // Dismissed summaries are not brought back.
+        nm.cancelAll(); alert(at("2026-12-24T20:05:00")); assertTrue(shown().isEmpty())
+    }
+
+    @Test fun homeStillCountsWhileGpsIsUsed() {
+        // The position is only renewed when the app is opened: a trip to Eilat must not silence home for the days after it.
+        val eilat = Places["eilat"]!!; store.edit { it.copy(useGps = true) }; store.update { it.copy(gpsLat = eilat.lat, gpsLon = eilat.lon, gpsAt = 1) }
+        events(plan("a"), plan("b", place = "eilat")); alert(noon); assertEquals(setOf("a", "b"), shown().map { it.tag }.toSet())
+        assertTrue(shown().single { it.tag == "a" }.notification.extras.getCharSequence(Notification.EXTRA_TEXT)!!.contains("km from Bnei Brak"))
+    }
+
+    @Test fun yesterdaysCheckIsShownWithItsDate() {
+        fun line() = Notifier.ongoing(c, store).extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+        store.update { it.copy(lastScan = System.currentTimeMillis() - 30 * 3_600_000L) }; assertTrue(line(), Regex("Last checked \\d+\\.\\d+ \\d\\d:\\d\\d").matches(line()))
+        store.update { it.copy(lastScan = System.currentTimeMillis()) }; assertTrue(line(), Regex("Last checked \\d\\d:\\d\\d").matches(line()))
     }
 
     @Test fun onlyTheFirstOfARoundMakesASound() { events(plan("a"), plan("b", place = "kaplan")); alert(noon); assertEquals(2, shown().size); assertEquals(1, loud().size) }

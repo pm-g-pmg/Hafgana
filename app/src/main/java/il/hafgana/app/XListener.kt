@@ -28,9 +28,11 @@ class XListener : NotificationListenerService() {
         val store = Store.get(this)
         if (!wanted(n.packageName, store.settings.value)) return
         val chat = n.packageName != X_APP
-        val posts = if (chat) Chats.posts(n.packageName, n.notification, System.currentTimeMillis()) else listOfNotNull(post(n.notification, n.postTime))
-        if (posts.isEmpty()) return
-        runCatching { worker.execute { runCatching { if ((application as App).scanner.ingest(posts, strict = chat)) { Notifier.alert(this, store); Widget.update(this) } } } }
+        // This method runs on the main thread, and the text comes from strangers.
+        runCatching { worker.execute { runCatching {
+            val posts = if (chat) Chats.posts(n.packageName, n.notification, System.currentTimeMillis()) else listOfNotNull(post(n.notification, n.postTime))
+            if (posts.isNotEmpty() && (application as App).scanner.ingest(posts, strict = chat)) { Notifier.alert(this, store); Widget.update(this) }
+        } } }
     }
 
     /** Some phones drop the connection after an update; ask for it back while it is still allowed. */
@@ -95,7 +97,7 @@ object Chats {
     }
 
     private val private = listOf(
-        Regex("(?i)\\b(?:https?://|www\\.|wa\\.me/|t\\.me/)\\S+"), Regex("\\S+@\\S+\\.\\S+"), Regex("(?<!\\S)@\\S+"),
+        Regex("(?i)\\b(?:https?://|www\\.|wa\\.me/|t\\.me/)\\S+"), Regex("[^\\s@]{1,64}@[^\\s@.]{1,100}\\.[^\\s@]{1,255}"), Regex("(?<!\\S)@\\S+"),
         // International and Israeli numbers, with or without separators.
         Regex("(?<!\\d)(?:\\+|00)\\d(?:[\\s().-]{0,2}\\d){7,14}(?!\\d)"), Regex("(?<!\\d)0(?:[23489]|5\\d|7\\d)[\\s.-]?\\d{3}[\\s.-]?\\d{4}(?!\\d)"), Regex("(?<!\\d)0(?:5\\d|7\\d)[\\s.-]?\\d{2}[\\s.-]?\\d{2}[\\s.-]?\\d{3}(?!\\d)"),
         Regex("(?<![\\d*])1[-\\s]?[78]00(?:[-\\s]?\\d){6}(?!\\d)"), Regex("(?<!\\d)\\d{9,}(?!\\d)"),

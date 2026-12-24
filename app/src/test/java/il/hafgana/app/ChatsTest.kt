@@ -79,4 +79,10 @@ class ChatsTest {
         assertNull(XListener.post(chat(live, false, null), now)); assertNull(XListener.post(NotificationCompat.Builder(c, "x").setCategory("msg").setContentTitle("a").setContentText(live).build(), now))
         assertNotNull(XListener.post(NotificationCompat.Builder(c, "x").setContentTitle("Reporter").setContentText(live).build(), now))
     }
+
+    /** Anyone in a group can send such a text; it once took half a minute on the main thread. */
+    @Test fun hostileTextIsCleanedQuickly() {
+        for (x in listOf("a@".repeat(2000), "a".repeat(4000), "a@a.".repeat(1000), "05-".repeat(1333), "+1 ".repeat(1333))) { val t = System.nanoTime(); Chats.clean(x); val ms = (System.nanoTime() - t) / 1_000_000; assertTrue("${x.take(6)}: $ms ms", ms < 2000) }
+        for (m in listOf("dani@mail.com", "d.c-1@mail.co.il", "דני@דואר.קום")) assertEquals("א ב", Chats.clean("א $m ב"))
+    }
 }

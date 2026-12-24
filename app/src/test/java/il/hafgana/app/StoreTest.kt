@@ -61,4 +61,22 @@ class StoreTest {
         File(dir, "settings.json").writeText("""{"hebrew":true,"homeCity":"haifa","onboarded":true}"""); File(dir, "state.json").writeText("""{"alerted":["x"],"lastScan":5}""")
         val s = Store(dir); assertTrue(s.settings.value.hebrew && s.settings.value.onboarded); assertEquals(5L, s.state.value.lastScan); assertEquals(ScanMemory(), s.state.value.memory)
     }
+
+    @Test fun upgradeKeepsEventsAndDoesNotAlertAgain() {
+        val now = Instant.now(); val day = now.atZone(ISRAEL).toLocalDate().plusDays(1)
+        // Exactly the fields of version 1.0.
+        File(dir, "settings.json").writeText("""{"hebrew":false,"homeCity":"bnei_brak","useGps":false,"radiusKm":null,"alerts":true,"minConfidence":"MEDIUM","intervalMin":10,"monitoring":true,"sort":"NEAREST","xToken":"k","xDailyCap":50,"onboarded":true}""")
+        File(dir, "state.json").writeText("""{"events":[{"id":"geha|1","placeId":"geha","date":"$day","time":"19:00","endTime":null,"types":["ROAD_BLOCK"],"reason":"DRAFT","organizers":[],"legal":"NOT_STATED","legalEvidence":null,"roads":["4"],"tense":"FUTURE","liveSeen":null,"endedSeen":null,"cancelled":false,"sources":[{"outlet":"ynet","category":"POLICE","url":"https://ynet.co.il/1","snippet":"s","published":${now.toEpochMilli()}}],"firstSeen":${now.toEpochMilli()}}],"alerted":["geha|1"],"health":{"ynet":{"ok":true,"items":3,"error":null,"at":5}},"lastScan":7,"gpsLat":null,"gpsLon":null,"xSince":"12","xDay":"2026-12-23","xCount":4}""")
+        val s = Store(dir); val x = s.settings.value
+        assertEquals(Settings(homeCity = "bnei_brak", radiusKm = null, minConfidence = Confidence.MEDIUM, intervalMin = 10, sort = Sort.NEAREST, xToken = "k", xDailyCap = 50, onboarded = true), x)
+        assertEquals("geha|1", s.state.value.events.single().id); assertEquals(4, s.state.value.xCount); assertTrue(Alerts.due(x, s.state.value, now).isEmpty())
+    }
+
+    @Test fun aSwitchDoesNotWaitForAScanBeingSaved() {
+        val s = Store(dir); val inside = java.util.concurrent.CountDownLatch(1); val go = java.util.concurrent.CountDownLatch(1); val done = java.util.concurrent.CountDownLatch(1)
+        val a = Thread { s.update { inside.countDown(); go.await(); it.copy(lastScan = 9) } }.apply { start() }; inside.await()
+        Thread { s.edit { it.copy(hebrew = true) }; done.countDown() }.start()
+        try { assertTrue(done.await(5, java.util.concurrent.TimeUnit.SECONDS)) } finally { go.countDown(); a.join() }
+        assertTrue(s.settings.value.hebrew); assertEquals(9L, Store(dir).state.value.lastScan)
+    }
 }

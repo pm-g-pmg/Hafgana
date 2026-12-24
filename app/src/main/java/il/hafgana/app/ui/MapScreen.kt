@@ -50,7 +50,7 @@ private fun top(l: List<ProtestEvent>, now: Instant) = l.minOf { it.status(now) 
 fun MapScreen(store: Store, st: State, s: Settings, now: Instant, filters: Filters, setFilters: (Filters) -> Unit, open: (String) -> Unit) {
     val he = LocalHe.current; val radius = s.radiusKm ?: 25; val p = LocalPalette.current; val px = LocalDensity.current.density; val scope = rememberCoroutineScope()
     val here = remember(s.homeCity, s.useGps, st.gpsLat, st.gpsLon) { Store.here(s, st) }
-    val anchors = remember(here, s.watched) { Alerts.anchors(s, st) }
+    val anchors = remember(here, s.watched, s.homeCity) { Alerts.anchors(s, st) }
     val events = remember(st.events, filters, here, radius, now, s.sort) { Ranker.sort(st.events.filter { (filters.ended || it.status(now) < Status.ENDED) && filters.matches(it, here, radius) }, Sort.SMART, here, now) }
     val spots = remember(events) { MapMath.spots(events) { it.placeId } }
     val loose = remember(events) { events.filter { Places[it.placeId] == null } }

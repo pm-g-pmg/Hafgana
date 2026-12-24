@@ -106,7 +106,9 @@ class Store internal constructor(private val dir: File) {
         val o = try { f.startWrite() } catch (e: java.io.IOException) { return } // storage full: go on from memory
         try { o.write(s.encodeToByteArray()); f.finishWrite(o) } catch (e: java.io.IOException) { f.failWrite(o) }
     }
-    @Synchronized fun edit(change: (Settings) -> Settings) {
+    /** A lock of its own: a tap on a switch must not wait until a scan has written its large file. */
+    private val settingsLock = Any()
+    fun edit(change: (Settings) -> Settings) = synchronized(settingsLock) {
         _settings.value = change(_settings.value)
         json.encodeToString(_settings.value).let { write(settingsFile, it); write(settingsCopy, it) }
     }
