@@ -1,0 +1,3 @@
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/splash_icon_static">
+    <target android:name="sweep" android:animation="@animator/splash_sweep" />
+</animated-vector>

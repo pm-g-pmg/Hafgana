@@ -2,75 +2,168 @@ package il.hafgana.app
 
 import android.annotation.SuppressLint
 import android.app.*
+import android.app.job.JobInfo
+import android.app.job.JobParameters
+import android.app.job.JobScheduler
+import android.app.job.JobService
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.location.LocationManager
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
-import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import il.hafgana.engine.*
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.drop
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 
 class App : Application() {
     val store by lazy { Store.get(this) }
-    val scanner by lazy { Scanner(store, cacheDir) }
-    override fun onCreate() { super.onCreate(); Notifier.channels(this) }
+    private val real by lazy { Scanner(store, cacheDir, online = { Net.online(this) }) }
+    /** Replaced in tests. */
+    internal var testScanner: Scanner? = null
+    val scanner get() = testScanner ?: real
+    override fun onCreate() {
+        super.onCreate(); Notifier.channels(this)
+        // Language, places and radius also show on the widget and in the names of the notification channels.
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch { store.settings.drop(1).collect { runCatching { Widget.update(this@App); Notifier.channels(this@App) } } }
+    }
+
+    /** One complete check: position, sources, alerts, widget. Null when another check is already running. */
+    suspend fun check(force: Boolean): Scanner.Result? {
+        Locator.refresh(this, store)
+        val r = withTimeoutOrNull(110_000) { scanner.scan(force) }
+        Notifier.alert(this, store); Widget.update(this)
+        return r
+    }
 }
 
-/** Woken by the alarm, by a reboot and by an app update. */
+object Net {
+    fun online(c: Context): Boolean {
+        val m = c.getSystemService(ConnectivityManager::class.java)
+        // Also null while Doze blocks this app, which is not the fault of any source.
+        return m.getNetworkCapabilities(m.activeNetwork ?: return false)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+    }
+}
+
+/** Woken by the alarm, by a reboot, by an app update and when the clock or time zone changes. */
 class WakeReceiver : BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) { val s = Store.get(c).settings.value; if (s.onboarded && s.monitoring) ScanService.start(c) }
+    override fun onReceive(c: Context, i: Intent) {
+        val s = Store.get(c).settings.value
+        if (i.action == Intent.ACTION_TIME_CHANGED || i.action == Intent.ACTION_TIMEZONE_CHANGED) Widget.update(c)
+        if (s.onboarded && s.monitoring) ScanService.start(c)
+    }
 }
 
 class ScanService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     override fun onBind(i: Intent?): IBinder? = null
 
+    /** Set after a check that found no connection; the check is repeated as soon as there is one. */
+    @Volatile private var waiting = false
+    private var retry: Job? = null
+    private val network = object : ConnectivityManager.NetworkCallback() {
+        override fun onCapabilitiesChanged(n: Network, c: NetworkCapabilities) { if (c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) back() }
+        override fun onBlockedStatusChanged(n: Network, blocked: Boolean) { if (!blocked) back() }
+    }
+    @Synchronized private fun back() {
+        if (!waiting || retry?.isActive == true) return
+        // At most one such repeat a minute: signal changes arrive here too.
+        val pause = if (lastRepeat == 0L) 0 else lastRepeat + 60_000 - SystemClock.elapsedRealtime()
+        retry = scope.launch { delay(pause); if (waiting) { lastRepeat = SystemClock.elapsedRealtime(); check(false) } }
+    }
+    private var lastRepeat = 0L
+
+    override fun onCreate() {
+        super.onCreate(); live = this
+        runCatching { getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(network) }
+    }
+
     override fun onStartCommand(i: Intent?, flags: Int, startId: Int): Int {
         val store = Store.get(this)
+        // Next wake-up first, so that neither a refused start nor a kill during the scan can end the chain.
+        if (store.settings.value.monitoring) { schedule(this, store.settings.value.intervalMin); ScanJob.guard(this) }
         try {
             ServiceCompat.startForeground(this, 1, Notifier.ongoing(this, store), if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0)
-        } catch (e: RuntimeException) { Log.w("Hafgana", "Foreground start refused", e); stopSelf(); return START_NOT_STICKY }
-        if (!store.settings.value.monitoring) { stop(this); return START_NOT_STICKY }
-        // Next wake-up first, so that a crash or kill during the scan cannot end the chain.
-        schedule(this, store.settings.value.intervalMin)
-        val lock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "hafgana:scan").apply { setReferenceCounted(false); acquire(120_000) }
+        } catch (e: RuntimeException) { Log.w(TAG, "Foreground start refused", e); if (store.settings.value.monitoring) ScanJob.now(this); stopSelf(); return START_NOT_STICKY }
+        // After a kill Android restarts the service with a null intent.
+        val force = i?.getBooleanExtra("force", false) ?: false
+        if (!store.settings.value.monitoring && !force) { stop(this); return START_NOT_STICKY }
+        check(force)
+        return if (store.settings.value.monitoring) START_STICKY else START_NOT_STICKY
+    }
+
+    /** Runs one check. Opening the app again and again does not repeat it within two minutes. */
+    private fun check(force: Boolean) {
+        val app = application as App; val store = app.store
+        val since = SystemClock.elapsedRealtime() - lastCheck
+        if (!force && !waiting && lastCheck != 0L && since < RECENT) {
+            schedule(this, store.settings.value.intervalMin, since); return
+        }
+        lastCheck = SystemClock.elapsedRealtime()
+        val lock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "hafgana:scan").apply { setReferenceCounted(false); acquire(130_000) }
         scope.launch {
             try {
-                Locator.refresh(this@ScanService, store)
-                withTimeoutOrNull(110_000) { (application as App).scanner.scan(i?.getBooleanExtra("force", false) ?: false) }
-                Notifier.alert(this@ScanService, store)
-                if (store.settings.value.monitoring) getSystemService(NotificationManager::class.java).notify(1, Notifier.ongoing(this@ScanService, store))
-            } catch (e: CancellationException) { throw e } catch (e: Exception) { Log.e("Hafgana", "Scan failed", e) } finally { if (lock.isHeld) lock.release() }
+                val r = app.check(force)
+                val first = !waiting
+                if (r != null) waiting = r.offline
+                if (store.settings.value.monitoring) getSystemService(NotificationManager::class.java).notify(1, Notifier.ongoing(this@ScanService, store, r?.offline == true))
+                // "Check now" while background checking is off: one check, then rest. If another one is running, that one ends the service.
+                else if (!store.scanning.value) stopSelf()
+                // The connection may have come back while the check was failing.
+                if (waiting && first && Net.online(this@ScanService)) back()
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { Log.e(TAG, "Scan failed: ${e.javaClass.simpleName}") } finally { if (lock.isHeld) lock.release() }
         }
-        return START_STICKY
     }
-    override fun onDestroy() { scope.cancel(); super.onDestroy() }
+
+    override fun onDestroy() {
+        if (live === this) live = null
+        runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(network) }
+        scope.cancel(); super.onDestroy()
+    }
 
     companion object {
+        private const val TAG = "Hafgana"
+        private const val RECENT = 120_000L
+        @Volatile private var live: ScanService? = null
+        @Volatile internal var lastCheck = 0L
         private fun alarm(c: Context) = PendingIntent.getBroadcast(c, 1, Intent(c, WakeReceiver::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
-        fun start(c: Context, force: Boolean = false) {
-            // Android 12+ may refuse a start from the background; the alarm set earlier tries again.
-            try { ContextCompat.startForegroundService(c, Intent(c, ScanService::class.java).putExtra("force", force)) }
-            catch (e: IllegalStateException) { Log.w("Hafgana", "Start refused", e); schedule(c, Store.get(c).settings.value.intervalMin) }
+        /** False when Android refused the start; a job then does the check without the service. */
+        fun start(c: Context, force: Boolean = false): Boolean {
+            // A service that is already running needs no permission to go on, so Android 12+ cannot refuse it.
+            live?.let { s ->
+                if (Store.get(c).settings.value.monitoring) { schedule(c, Store.get(c).settings.value.intervalMin); s.check(force); return true }
+            }
+            return try { ContextCompat.startForegroundService(c, Intent(c, ScanService::class.java).putExtra("force", force)); true }
+            catch (e: RuntimeException) { // IllegalStateException (12+: not allowed from the background) or SecurityException
+                Log.w(TAG, "Start refused", e)
+                if (Store.get(c).settings.value.monitoring) { schedule(c, Store.get(c).settings.value.intervalMin); ScanJob.guard(c); ScanJob.now(c) }
+                false
+            }
         }
-        fun stop(c: Context) { c.getSystemService(AlarmManager::class.java).cancel(alarm(c)); c.stopService(Intent(c, ScanService::class.java)) }
+        fun stop(c: Context) {
+            c.getSystemService(AlarmManager::class.java).cancel(alarm(c)); ScanJob.cancel(c)
+            c.stopService(Intent(c, ScanService::class.java))
+        }
 
         @SuppressLint("MissingPermission", "ScheduleExactAlarm")
-        fun schedule(c: Context, minutes: Int) {
+        fun schedule(c: Context, minutes: Int, passedMs: Long = 0) {
             val am = c.getSystemService(AlarmManager::class.java)
-            val at = SystemClock.elapsedRealtime() + minutes * 60_000L
+            // Counted from boot, so a change of clock or time zone does not move it.
+            val at = SystemClock.elapsedRealtime() + (minutes.coerceAtLeast(1) * 60_000L - passedMs).coerceAtLeast(10_000)
             // Exact alarms need no extra permission once the app is exempt from battery optimisation.
             val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
             try { if (exact) am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, alarm(c)) else am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, alarm(c)) }
@@ -79,64 +172,67 @@ class ScanService : Service() {
     }
 }
 
+/**
+ * Safety net. Every 15 minutes, also after a reboot, Android checks that the chain of alarms still runs; and where the service may
+ * not be started from the background, the check itself is done here.
+ */
+class ScanJob : JobService() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val running = java.util.concurrent.ConcurrentHashMap<Int, Job>()
+    override fun onStartJob(p: JobParameters): Boolean {
+        val s = Store.get(this).settings.value
+        if (!s.onboarded || !s.monitoring) { cancel(this); return false }
+        val since = SystemClock.elapsedRealtime() - ScanService.lastCheck
+        if (p.jobId == GUARD && ScanService.lastCheck != 0L && since < s.intervalMin * 90_000L) return false
+        // If Android refuses the start, that call asks for the other job.
+        if (p.jobId == GUARD) { ScanService.start(this); return false }
+        ScanService.lastCheck = SystemClock.elapsedRealtime()
+        running[p.jobId] = scope.launch {
+            try { (application as App).check(false) } catch (e: CancellationException) { throw e } catch (e: Exception) { Log.e("Hafgana", "Scan failed: ${e.javaClass.simpleName}") }
+            jobFinished(p, false)
+        }
+        return true
+    }
+    override fun onStopJob(p: JobParameters): Boolean { running.remove(p.jobId)?.cancel(); return false }
+    override fun onDestroy() { scope.cancel(); super.onDestroy() }
+
+    companion object {
+        const val GUARD = 10
+        const val NOW = 11
+        private fun job(c: Context, id: Int) = JobInfo.Builder(id, ComponentName(c, ScanJob::class.java)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+        fun guard(c: Context) { val j = c.getSystemService(JobScheduler::class.java); if (j.getPendingJob(GUARD) == null) runCatching { j.schedule(job(c, GUARD).setPeriodic(15 * 60_000L).setPersisted(true).build()) } }
+        fun now(c: Context) { runCatching { c.getSystemService(JobScheduler::class.java).schedule(job(c, NOW).apply { if (Build.VERSION.SDK_INT >= 31) setExpedited(true) }.build()) } }
+        fun cancel(c: Context) = c.getSystemService(JobScheduler::class.java).run { cancel(GUARD); cancel(NOW) }
+    }
+}
+
 object Locator {
     fun allowed(c: Context) = ContextCompat.checkSelfPermission(c, android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    /** An older position never replaces a newer one. */
+    private fun keep(store: Store, l: android.location.Location) = store.update { if (l.time < it.gpsAt && it.gpsAt <= System.currentTimeMillis()) it else it.copy(gpsLat = l.latitude, gpsLon = l.longitude, gpsAt = l.time) }
     /** Uses the last position Android already knows. It is kept on the phone and only compared with event places. */
     @SuppressLint("MissingPermission")
     fun refresh(c: Context, store: Store) {
         if (!store.settings.value.useGps || !allowed(c)) return
         val lm = c.getSystemService(LocationManager::class.java)
-        val l = lm.getProviders(true).mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time } ?: return
-        store.update { it.copy(gpsLat = l.latitude, gpsLon = l.longitude) }
+        keep(store, lm.getProviders(true).mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time } ?: return)
     }
     @SuppressLint("MissingPermission")
+    @Suppress("DEPRECATION")
     fun current(c: Context, store: Store) {
         refresh(c, store)
         if (!store.settings.value.useGps || !allowed(c)) return
         val lm = c.getSystemService(LocationManager::class.java)
         val p = lm.getProviders(true).firstOrNull { it == LocationManager.NETWORK_PROVIDER } ?: lm.getProviders(true).firstOrNull { it == LocationManager.GPS_PROVIDER } ?: return
-        if (Build.VERSION.SDK_INT >= 30) runCatching {
-            lm.getCurrentLocation(p, null, ContextCompat.getMainExecutor(c)) { l -> if (l != null) store.update { it.copy(gpsLat = l.latitude, gpsLon = l.longitude) } }
+        runCatching {
+            if (Build.VERSION.SDK_INT >= 30) lm.getCurrentLocation(p, null, ContextCompat.getMainExecutor(c)) { l -> if (l != null) keep(store, l) }
+            else lm.requestSingleUpdate(p, object : android.location.LocationListener {
+                override fun onLocationChanged(l: android.location.Location) = keep(store, l)
+                @Deprecated("Needed below Android 10") override fun onStatusChanged(p: String?, s: Int, b: android.os.Bundle?) {}
+                override fun onProviderEnabled(p: String) {}
+                override fun onProviderDisabled(p: String) {}
+            }, android.os.Looper.getMainLooper())
         }
-    }
-}
-
-object Notifier {
-    private val hm = DateTimeFormatter.ofPattern("HH:mm").withZone(ISRAEL)
-    fun channels(c: Context) {
-        val m = c.getSystemService(NotificationManager::class.java)
-        m.createNotificationChannel(NotificationChannel("run", "Background checking", NotificationManager.IMPORTANCE_LOW))
-        m.createNotificationChannel(NotificationChannel("events", "Demonstrations near you", NotificationManager.IMPORTANCE_HIGH))
-    }
-    private fun open(c: Context, id: String?) = PendingIntent.getActivity(c, id.hashCode(), Intent(c, MainActivity::class.java).putExtra("event", id).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-
-    fun ongoing(c: Context, store: Store): Notification {
-        val he = store.settings.value.hebrew; val st = store.state.value; val now = Instant.now()
-        val live = st.events.count { it.status(now) == Status.LIVE }; val soon = st.events.count { it.status(now) == Status.UPCOMING }
-        val last = if (st.lastScan == 0L) "–" else hm.format(Instant.ofEpochMilli(st.lastScan))
-        return NotificationCompat.Builder(c, "run").setSmallIcon(R.drawable.ic_megaphone).setOngoing(true).setOnlyAlertOnce(true).setSilent(true)
-            .setContentTitle(if (he) "$live פעילות · $soon צפויות" else "$live live · $soon upcoming")
-            .setContentText(if (he) "בדיקה אחרונה $last" else "Last checked $last").setContentIntent(open(c, null)).build()
-    }
-
-    fun alert(c: Context, store: Store) {
-        val s = store.settings.value; val st = store.state.value; val now = Instant.now(); val here = store.here()
-        val m = c.getSystemService(NotificationManager::class.java)
-        if (!s.alerts || !m.areNotificationsEnabled()) return
-        val due = st.events.filter { it.id !in st.alerted && Ranker.shouldAlert(it, here, s.radiusKm, s.minConfidence, now) }
-        if (due.isEmpty()) return
-        val shown = Ranker.sort(due, Sort.SMART, here, now)
-        for (e in shown.take(5)) {
-            val km = Ranker.distance(e, here)?.let { " · " + Labels.km(it, s.hebrew) } ?: ""
-            m.notify(e.id.hashCode(), NotificationCompat.Builder(c, "events").setSmallIcon(R.drawable.ic_megaphone).setColor(c.getColor(R.color.brand)).setAutoCancel(true)
-                .setContentTitle("${Labels.type(e, s.hebrew)} · ${Labels.place(e, s.hebrew)}")
-                .setContentText("${Labels.whenText(e, now, s.hebrew)}$km · ${if (s.hebrew) e.reason.he else e.reason.en}")
-                .setCategory(NotificationCompat.CATEGORY_EVENT).setContentIntent(open(c, e.id)).build())
-        }
-        if (shown.size > 5) m.notify(2, NotificationCompat.Builder(c, "events").setSmallIcon(R.drawable.ic_megaphone).setAutoCancel(true)
-            .setContentTitle(if (s.hebrew) "ועוד ${shown.size - 5} אירועים" else "${shown.size - 5} more events").setContentIntent(open(c, null)).build())
-        store.update { it.copy(alerted = (it.alerted + due.map { e -> e.id }).filter { id -> it.events.any { e -> e.id == id } }.toSet()) }
     }
 }
 
