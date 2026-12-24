@@ -12,10 +12,20 @@ object Merger {
     private val vague = setOf(Reason.UNKNOWN, Reason.OTHER, Reason.POLICE)
     /** Reporters describe one political protest in different words. */
     private val political = setOf(Reason.ANTI_GOV, Reason.RIGHT)
-    private fun compatible(a: Reason, b: Reason) = a == b || a in vague || b in vague || (a in political && b in political)
+    private val hostages = setOf(Reason.HOSTAGES, Reason.WAR, Reason.ANTI_GOV)
+    private fun compatible(a: Reason, b: Reason) = a == b || a in vague || b in vague || (a in political && b in political) || (a in hostages && b in hostages)
+
+    /** The same place, or a city and a spot inside it. */
+    private fun sameArea(a: ProtestEvent, b: ProtestEvent) = a.placeId == b.placeId || a.placeId != null && b.placeId != null && (Places[a.placeId]?.cityId == b.placeId || Places[b.placeId]?.cityId == a.placeId)
+    private fun near(a: Long?, b: Long?, hours: Int) = a != null && b != null && abs(a - b) <= hours * ProtestEvent.HOUR
+    /** Seen at 22:50 and again at 00:10: one night, not two events. */
+    private fun continues(a: ProtestEvent, b: ProtestEvent) = near(a.liveSeen, b.liveSeen, 3) && (a.time == null || b.time == null)
+    /** "Route 4 is blocked" and "Geha junction is blocked", both now and both on route 4. */
+    private fun sameRoad(a: ProtestEvent, b: ProtestEvent) = (a.placeId == null) != (b.placeId == null) && a.roads.any { it in b.roads } && near(a.liveSeen, b.liveSeen, 3) && compatible(a.reason, b.reason)
 
     fun same(a: ProtestEvent, b: ProtestEvent): Boolean {
-        if (a.placeId != b.placeId || !compatible(a.reason, b.reason)) return false
+        if (sameRoad(a, b)) return true
+        if (!sameArea(a, b) || !compatible(a.reason, b.reason)) return false
         if (a.placeId == null && (a.roads.isNotEmpty() || b.roads.isNotEmpty()) && a.roads.intersect(b.roads.toSet()).isEmpty()) return false
         if (a.date == null || b.date == null) {
             // "לקראת ההפגנה בקפלן" belongs to the dated event of the coming week.
@@ -26,9 +36,12 @@ object Merger {
             if (loose.tense == Tense.UNKNOWN) return dated.localDate == posted
             return loose.tense == Tense.FUTURE && dated.localDate!! in posted..posted.plusDays(7)
         }
-        if (day(a) != day(b)) return false
+        if (day(a) != day(b)) return continues(a, b)
         return a.time == null || b.time == null || abs(ChronoUnit.MINUTES.between(LocalTime.parse(a.time), LocalTime.parse(b.time))) <= 150
     }
+
+    /** Where a report may have gone earlier, even if the event has moved on since (so that hours no longer decide). */
+    private fun known(o: ProtestEvent, e: ProtestEvent) = (o.date == e.date || o.date == null || e.date == null) && (sameArea(o, e) || (o.placeId == null || e.placeId == null) && o.roads.any { it in e.roads })
 
     /** [old] was seen first. */
     fun join(old: ProtestEvent, new: ProtestEvent): ProtestEvent {
@@ -37,8 +50,11 @@ object Merger {
         val stated = listOf(newer, older).firstOrNull { it.legal != Legal.NOT_STATED && it.legal != Legal.USUALLY_EXEMPT }
             ?: listOf(newer, older).firstOrNull { it.legal != Legal.NOT_STATED } ?: newer
         val timed = listOf(newer, older).firstOrNull { it.time != null }
+        // The more exact place wins; a night that goes on keeps the day on which it began.
+        val exact = listOf(old, new).firstOrNull { it.placeId != null && Places[it.placeId]?.cityId != null }?.placeId ?: old.placeId ?: new.placeId
+        val began = if (old.date != null && new.date != null && continues(old, new)) minOf(old.date, new.date) else null
         return old.copy(
-            date = timed?.date ?: newer.date ?: older.date, time = timed?.time, endTime = timed?.endTime,
+            placeId = exact, date = timed?.date ?: began ?: newer.date ?: older.date, time = timed?.time, endTime = timed?.endTime,
             types = (old.types + new.types).distinct().sortedBy { it.ordinal },
             reason = listOf(old.reason, new.reason).firstOrNull { it != Reason.UNKNOWN } ?: Reason.UNKNOWN,
             organizers = (old.organizers + new.organizers).distinct(),
@@ -54,10 +70,16 @@ object Merger {
 
     fun merge(existing: List<ProtestEvent>, fresh: List<ProtestEvent>, now: Instant): List<ProtestEvent> {
         val out = existing.toMutableList()
-        for (e in fresh.sortedBy { it.date == null }) {
+        // Dated reports first, then those that can start an entry of their own, so that the order of the feeds does not matter.
+        for (e in fresh.sortedBy { if (it.date != null) 0 else if (it.tense == Tense.UNKNOWN) 1 else 2 }) {
             // A report already stored for this place adds nothing on a later scan.
-            if (out.any { o -> o.placeId == e.placeId && o.sources.any { s -> s.url == e.sources[0].url && s.outlet == e.sources[0].outlet } }) continue
-            val i = out.indexOfFirst { same(it, e) }
+            if (out.any { o -> (known(o, e) || same(o, e)) && o.sources.any { s -> s.url == e.sources[0].url && s.outlet == e.sources[0].outlet } }) continue
+            // "Ahead of the rally in Tel Aviv" says nothing about which of two evenings is meant.
+            if (e.date == null && out.filter { it.date != null && same(it, e) }.distinctBy { it.date }.size > 1) continue
+            val i = out.indexOfFirst { it.placeId == e.placeId && same(it, e) }.let { exact ->
+                // A report about the whole city, or only about the road, joins a spot only if there is no doubt which one.
+                if (exact >= 0) exact else out.indices.filter { same(out[it], e) }.singleOrNull() ?: -1
+            }
             // An undated report stands alone only if it names a place and is not about the past; its time is shown as unclear.
             if (i < 0) { if (e.date == null) { if (e.tense == Tense.UNKNOWN && e.placeId != null && e.placeId != Places.NATIONWIDE) out += e } else if (e.placeId != null || e.roads.isNotEmpty() || e.time != null || e.tense == Tense.FUTURE) out += e } else out[i] = join(out[i], e)
         }
