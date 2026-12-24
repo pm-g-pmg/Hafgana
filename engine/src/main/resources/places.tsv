@@ -52,11 +52,11 @@ kiryat_shmona	Kiryat Shmona	קריית שמונה|קרית שמונה	33.208	35.
 rosh_pina	Rosh Pina	ראש פינה	32.969	35.542	city	
 beit_shean	Beit She'an	בית שאן	32.497	35.497	city	
 yokneam	Yokneam	יקנעם|יוקנעם	32.659	35.110	city	
-krayot	Krayot	הקריות|קריית ביאליק|קריית אתא|קריית מוצקין|קריית ים	32.833	35.080	city	
+krayot	Krayot	הקריות|קריית ביאליק|קריית אתא|קריית מוצקין|קריית ים|קרית ביאליק|קרית אתא|קרית מוצקין|קרית ים	32.833	35.080	city	
 rechasim	Rekhasim	רכסים	32.749	35.099	city	
 umm_al_fahm	Umm al-Fahm	אום אל פחם|אום אל-פחם	32.517	35.153	city	
 sakhnin	Sakhnin	סח'נין|סכנין	32.864	35.297	city	
-tayibe	Tayibe	טייבה|טייבה	32.266	35.010	city	
+tayibe	Tayibe	טייבה	32.266	35.010	city	
 rahat	Rahat	רהט	31.393	34.754	city	
 kafr_qasim	Kafr Qasim	כפר קאסם	32.114	34.976	city	
 jaffa	Jaffa	יפו	32.052	34.756	city	
@@ -72,17 +72,17 @@ or_yehuda	Or Yehuda	אור יהודה	32.029	34.854	city
 katzrin	Katzrin	קצרין	32.992	35.690	city	
 harish	Harish	חריש	32.460	35.045	city	
 tirat_carmel	Tirat Carmel	טירת כרמל|טירת הכרמל	32.761	34.971	city	
-kaplan	Kaplan St / Azrieli junction, Tel Aviv	צומת קפלן|רחוב קפלן|בקפלן|צומת עזריאלי|גשר קפלן	32.073	34.791	junction	tel_aviv
-begin_gate	Begin Gate (Kirya), Tel Aviv	שער בגין|דרך בגין|דרך מנחם בגין|הקריה בתל אביב	32.074	34.790	site	tel_aviv
+kaplan	Kaplan St / Azrieli junction, Tel Aviv	צומת קפלן|רחוב קפלן|בקפלן|צומת עזריאלי|גשר קפלן|צומת בגין-קפלן|צומת בגין קפלן|צומת איילון וקפלן	32.073	34.791	junction	tel_aviv
+begin_gate	Begin Gate (Kirya), Tel Aviv	שער בגין|דרך בגין|דרך מנחם בגין|הקריה בתל אביב|גשר בגין	32.074	34.790	site	tel_aviv
 habima	Habima Square, Tel Aviv	כיכר הבימה|ככר הבימה	32.073	34.779	square	tel_aviv
 hostages_sq	Hostages Square, Tel Aviv	כיכר החטופים|ככר החטופים	32.077	34.787	square	tel_aviv
 rabin_sq	Rabin Square, Tel Aviv	כיכר רבין|ככר רבין	32.081	34.781	square	tel_aviv
-dizengoff	Dizengoff Square, Tel Aviv	כיכר דיזנגוף|ככר דיזנגוף	32.078	34.774	square	tel_aviv
+dizengoff	Dizengoff Square, Tel Aviv	כיכר דיזנגוף|ככר דיזנגוף|כיכר דיזינגוף|ככר דיזינגוף	32.078	34.774	square	tel_aviv
 savidor	Savidor Central station, Tel Aviv	סבידור מרכז|רכבת סבידור	32.084	34.798	site	tel_aviv
 ayalon	Ayalon Highway	נתיבי איילון|איילון צפון|איילון דרום|כביש 20	32.075	34.796	junction	tel_aviv
 hashalom	HaShalom interchange, Tel Aviv	מחלף השלום	32.073	34.793	junction	tel_aviv
 arlozorov	Arlozorov interchange, Tel Aviv	מחלף ארלוזורוב	32.083	34.797	junction	tel_aviv
-balfour	Balfour St (PM residence), Jerusalem	רחוב בלפור|בבלפור|מעון ראש הממשלה|רחוב עזה	31.773	35.217	site	jerusalem
+balfour	Balfour St (PM residence), Jerusalem	רחוב בלפור|בבלפור|מעון ראש הממשלה|רחוב עזה|עזה 35|רחוב עזה 35|עזה-מטודלה|עזה מטודלה|עזה פינת מטודלה|עזה/מטודלה	31.773	35.217	site	jerusalem
 paris_sq	Paris Square, Jerusalem	כיכר פריז|ככר פריז	31.775	35.217	square	jerusalem
 knesset	Knesset, Jerusalem	מול הכנסת|ליד הכנסת|משכן הכנסת|רחבת הכנסת	31.777	35.205	site	jerusalem
 supreme_court	Supreme Court, Jerusalem	מול בית המשפט העליון|ליד בית המשפט העליון|מול בג"ץ	31.781	35.204	site	jerusalem
@@ -95,11 +95,11 @@ golda	Golda Meir Blvd, Jerusalem	שדרות גולדה|גולדה מאיר	31.80
 sheikh_jarrah	Sheikh Jarrah, Jerusalem	שייח' ג'ראח|שייח ג'ראח	31.794	35.231	site	jerusalem
 damascus_gate	Damascus Gate, Jerusalem	שער שכם	31.782	35.230	site	jerusalem
 kotel	Western Wall, Jerusalem	רחבת הכותל|הכותל המערבי	31.777	35.234	site	jerusalem
-prison10	Prison 10, Beit Lid	כלא 10|בכלא 10|כלא עשר	32.330	34.920	site	
-prison4	Prison 4, Tzrifin	כלא 4	31.957	34.838	site	
+prison10	Prison 10, Beit Lid	כלא 10|בכלא 10|כלא עשר|כלא צבאי 10|כלא נווה צדק|בסיס נווה צדק|בסיס בית ליד	32.330	34.920	site	
+prison4	Prison 4, Tzrifin	כלא 4|כלא צבאי 4|צריפין	31.957	34.838	site	
 tel_hashomer	Tel HaShomer recruitment base	תל השומר|לשכת הגיוס בתל השומר	32.046	34.846	site	ramat_gan
 jeru_recruit	Recruitment office, Jerusalem	לשכת הגיוס בירושלים|לשכת הגיוס ירושלים	31.789	35.215	site	jerusalem
-hashomer_bb	Jabotinsky-Rabbi Akiva area, Bnei Brak	רחוב ז'בוטינסקי בבני ברק|רחוב רבי עקיבא|צומת קוקה קולה|רחוב כהנמן	32.090	34.837	site	bnei_brak
+hashomer_bb	Jabotinsky-Rabbi Akiva area, Bnei Brak	רחוב ז'בוטינסקי בבני ברק|רחוב רבי עקיבא|צומת קוקה קולה|רחוב כהנמן|גשר קוקה קולה	32.090	34.837	site	bnei_brak
 geha	Geha interchange (Rd 4)	מחלף גהה|צומת גהה|כביש גהה	32.092	34.864	junction	petah_tikva
 givat_shmuel	Givat Shmuel interchange (Rd 4)	מחלף גבעת שמואל|גבעת שמואל	32.078	34.851	junction	
 bar_ilan_i	Bar-Ilan interchange (Rd 4)	מחלף בר אילן|מחלף בר-אילן	32.066	34.845	junction	ramat_gan
@@ -136,7 +136,7 @@ shapira	Merkaz Shapira junction	צומת מרכז שפירא|מרכז שפירא
 ad_halom	Ad Halom interchange, Ashdod	עד הלום	31.770	34.668	junction	ashdod
 yad_mordechai	Yad Mordechai junction	צומת יד מרדכי	31.589	34.556	junction	
 shaar_hanegev	Sha'ar HaNegev junction	צומת שער הנגב|שער הנגב	31.516	34.606	junction	sderot
-kama	Kama junction	צומת קמה	31.447	34.763	junction	
+kama	Kama junction	צומת קמה|צומת בית קמה|בית קמה	31.447	34.763	junction	
 goral	Goral junction	צומת גורל	31.307	34.794	junction	beer_sheva
 gush_etzion	Gush Etzion junction	צומת הגוש|צומת גוש עציון	31.650	35.127	junction	
 tapuach	Tapuach junction	צומת תפוח	32.118	35.254	junction	
@@ -145,7 +145,7 @@ begin_road_j	Begin Highway, Jerusalem	כביש בגין	31.785	35.196	junction	j
 nir_tzvi	Nir Tzvi junction	צומת ניר צבי	31.956	34.862	junction	
 kabri	Kabri junction	צומת כברי	33.014	35.144	junction	
 akko_east	Acre East junction	צומת עכו מזרח|צומת עכו	32.930	35.105	junction	acre
-majd_krum	Majd al-Krum junction	צומת מג'ד אל כרום	32.920	35.253	junction	
+majd_krum	Majd al-Krum junction	צומת מג'ד אל כרום|צומת מג'דל כרום|מג'ד אל כרום|מג'ד אל-כרום|מג'דל כרום	32.920	35.253	junction	
 tzalmon	Tzalmon junction	צומת צלמון	32.875	35.385	junction	
 poria	Poria junction	צומת פוריה	32.745	35.535	junction	
 hoshaya	Hoshaya interchange	מחלף הושעיה	32.755	35.300	junction	
@@ -160,15 +160,228 @@ givat_avni	Givat Avni	גבעת אבני	32.770	35.435	city
 or_akiva	Or Akiva junction	צומת אור עקיבא	32.507	34.919	junction	
 weizman_ks	Weizmann junction, Kfar Saba	צומת ויצמן	32.175	34.907	junction	kfar_saba
 bialik_rg	Bialik junction, Ramat Gan	צומת ביאליק	32.084	34.813	junction	ramat_gan
-namir_einstein	Namir-Einstein junction, Tel Aviv	צומת נמיר ואיינשטיין|צומת דרך נמיר ורחוב איינשטיין	32.112	34.796	junction	tel_aviv
+namir_einstein	Namir-Einstein junction, Tel Aviv	צומת נמיר ואיינשטיין|צומת דרך נמיר ורחוב איינשטיין|צומת נמיר-איינשטיין|צומת נמיר איינשטיין	32.112	34.796	junction	tel_aviv
 azrieli_mall	Azrieli mall, Tel Aviv	קניון עזריאלי	32.074	34.792	site	tel_aviv
 mediatek	Mediatheque, Holon	מדיטק	32.017	34.778	site	holon
 science_park	Science Park junction, Rehovot	צומת פארק המדע	31.912	34.806	junction	rehovot
 rishonim	Rishonim junction	צומת ראשונים|מחלף ראשונים	31.951	34.807	junction	rishon
-har_bracha	Har Bracha junction	צומת הר ברכה	32.193	35.265	junction	
+har_bracha	Har Bracha junction	צומת הר ברכה|הר ברכה	32.193	35.265	junction	
 sgula	Sgula junction, Petah Tikva	צומת סגולה	32.107	34.901	junction	petah_tikva
 maalot	Ma'alot junction	צומת מעלות	33.016	35.272	junction	
 kiryat_ata_j	Kiryat Ata junction	צומת קריית אתא	32.805	35.095	junction	krayot
 negev_mall	Negev Mall junction, Beersheba	צומת קניון הנגב	31.243	34.797	junction	beer_sheva
 mashkan_bs	Performing Arts Centre, Beersheba	המשכן לאמנויות הבמה בבאר שבע	31.247	34.799	site	beer_sheva
 akiva_hazonish	Rabbi Akiva / Hazon Ish, Bnei Brak	רבי עקיבא וחזון איש	32.083	34.836	site	bnei_brak
+migdal_haemek	Migdal HaEmek	מגדל העמק	32.676	35.240	city	
+kiryat_ono	Kiryat Ono	קריית אונו|קרית אונו	32.060	34.856	city	
+yehud	Yehud-Monosson	יהוד	32.033	34.888	city	
+beer_yaakov	Be'er Ya'akov	באר יעקב	31.943	34.834	city	
+ganei_tikva	Ganei Tikva	גני תקווה	32.060	34.873	city	
+savyon	Savyon	יישוב סביון|צומת סביון|מועצת סביון	32.049	34.877	city	
+kiryat_ekron	Kiryat Ekron	קריית עקרון|קרית עקרון	31.862	34.822	city	
+mazkeret_batya	Mazkeret Batya	מזכרת בתיה	31.853	34.846	city	
+gan_yavne	Gan Yavne	גן יבנה	31.787	34.706	city	
+bnei_ayish	Bnei Ayish	בני עי"ש	31.785	34.750	city	
+even_yehuda	Even Yehuda	אבן יהודה	32.270	34.888	city	
+kfar_yona	Kfar Yona	כפר יונה	32.317	34.935	city	
+kadima	Kadima-Tzoran	קדימה צורן|קדימה-צורן	32.277	34.913	city	
+tel_mond	Tel Mond	תל מונד	32.253	34.918	city	
+pardesiya	Pardesiya	פרדסיה	32.306	34.909	city	
+kochav_yair	Kokhav Ya'ir	כוכב יאיר	32.222	34.994	city	
+kfar_shmaryahu	Kfar Shmaryahu	כפר שמריהו	32.185	34.820	city	
+kfar_chabad	Kfar Chabad	כפר חב"ד	31.990	34.850	city	
+binyamina	Binyamina	בנימינה	32.521	34.945	city	
+atlit	Atlit	עתלית	32.690	34.942	city	
+nesher	Nesher	עיר נשר|העיר נשר|עיריית נשר	32.771	35.040	city	
+kiryat_tivon	Kiryat Tiv'on	קריית טבעון|קרית טבעון|טבעון	32.715	35.127	city	
+ramat_yishai	Ramat Yishai	רמת ישי	32.704	35.170	city	
+yavneel	Yavne'el	יבנאל	32.706	35.503	city	
+kfar_tavor	Kfar Tavor	כפר תבור	32.687	35.421	city	
+hatzor	Hatzor HaGlilit	חצור הגלילית	32.983	35.543	city	
+metula	Metula	מטולה	33.279	35.578	city	
+shlomi	Shlomi town	עיירה שלומי|העיירה שלומי|יישוב שלומי|היישוב שלומי	33.075	35.145	city	
+maalot_tarshiha	Ma'alot-Tarshiha	מעלות תרשיחא|מעלות-תרשיחא	33.017	35.271	city	
+tzur_hadassah	Tzur Hadassah	צור הדסה	31.718	35.095	city	
+abu_ghosh	Abu Ghosh	אבו גוש	31.806	35.107	city	
+kiryat_yearim	Kiryat Ye'arim (Telz-Stone)	קריית יערים|קרית יערים|טלז סטון|טלז-סטון	31.803	35.100	city	
+shfaram	Shfar'am	שפרעם	32.806	35.170	city	
+tamra	Tamra	טמרה	32.853	35.198	city	
+arraba	Arraba	עראבה|עארבה	32.851	35.339	city	
+deir_hanna	Deir Hanna	דיר חנא	32.863	35.364	city	
+kafr_kanna	Kafr Kanna	כפר כנא	32.747	35.343	city	
+yarka	Yarka	ירכא	32.954	35.212	city	
+jadeidi	Jadeidi-Makr	ג'דיידה-מכר|ג'דיידה מכר	32.930	35.152	city	
+kafr_yasif	Kafr Yasif	כפר יאסיף|כפר יסיף	32.955	35.165	city	
+abu_snan	Abu Snan	אבו סנאן	32.958	35.170	city	
+beit_jann	Beit Jann	בית ג'ן	32.965	35.380	city	
+pekiin	Peki'in	פקיעין	32.976	35.331	city	
+hurfeish	Hurfeish	חורפיש	33.018	35.347	city	
+daliyat	Daliyat al-Karmel	דלית אל כרמל|דלית אל-כרמל|דאלית אל כרמל|דאלית אל-כרמל	32.693	35.047	city	
+isfiya	Isfiya	עוספיא|עספיא|עוספייה	32.720	35.064	city	
+jisr	Jisr az-Zarqa	ג'סר א-זרקא|ג'סר א זרקא|ג'סר אל-זרקא|ג'סר אל זרקא	32.538	34.913	city	
+fureidis	Fureidis	פוריידיס	32.598	34.952	city	
+kafr_qara	Kafr Qara	כפר קרע	32.506	35.053	city	
+arara	Ar'ara	יישוב ערערה|היישוב ערערה|כפר ערערה|ערערה שבוואדי ערה|ערערה-ערה|ערערה ערה	32.494	35.094	city	
+baqa	Baqa al-Gharbiyye	באקה אל גרבייה|באקה אל-גרבייה|באקה אל גרביה|באקה אל-גרביה	32.419	35.042	city	
+jatt	Jatt	ג'ת	32.402	35.038	city	
+tira	Tira	עיר טירה|העיר טירה|טירה שבמשולש|טירה במשולש	32.234	34.950	city	
+qalansawe	Qalansawe	קלנסווה|קלנסואה	32.286	34.983	city	
+jaljulia	Jaljulia	ג'לג'וליה	32.154	34.953	city	
+kafr_bara	Kafr Bara	כפר ברא	32.131	34.972	city	
+yafia	Yafa an-Naseriyye	יפיע	32.686	35.273	city	
+ein_mahil	Ein Mahil	עין מאהל	32.723	35.353	city	
+iksal	Iksal	אכסאל	32.681	35.324	city	
+turan	Tur'an	טורעאן	32.778	35.372	city	
+eilabun	Eilabun	עילבון	32.838	35.401	city	
+maghar	Maghar	מע'אר|מג'אר	32.889	35.407	city	
+bir_maksur	Bir al-Maksur	ביר אל-מכסור|ביר אל מכסור	32.777	35.221	city	
+majdal_shams	Majdal Shams	מג'דל שמס|מג'דל-שמס	33.270	35.770	city	
+buqata	Buq'ata	בוקעאתא	33.203	35.780	city	
+ghajar	Ghajar	ע'ג'ר|רג'ר	33.273	35.623	city	
+tel_sheva	Tel Sheva	תל שבע	31.247	34.859	city	
+hura	Hura	יישוב חורה|היישוב חורה|חורה שבנגב|מועצת חורה	31.299	34.933	city	
+laqiya	Lakiya	לקיה|לקייה	31.325	34.866	city	
+kuseife	Kuseife	כסייפה|כסיפה	31.245	35.091	city	
+segev_shalom	Segev Shalom	שגב שלום|שגב-שלום	31.199	34.840	city	
+arara_negev	Ar'arat an-Naqab	ערערה בנגב|ערערה שבנגב|ערוער	31.154	35.020	city	
+meitar	Meitar	יישוב מיתר|היישוב מיתר|מיתר שבנגב	31.324	34.937	city	
+givat_zeev	Giv'at Ze'ev	גבעת זאב	31.860	35.168	city	
+immanuel	Immanuel settlement	יישוב עמנואל|היישוב עמנואל|עיר עמנואל|העיר עמנואל|עמנואל שבשומרון	32.160	35.136	city	
+kochav_yaakov	Kokhav Ya'akov / Tel Tzion	כוכב יעקב|תל ציון	31.879	35.245	city	
+beit_el	Beit El	בית אל	31.943	35.222	city	
+ofra	Ofra settlement	יישוב עפרה|היישוב עפרה|צומת עפרה	31.955	35.260	city	
+eli_town	Eli settlement	יישוב עלי|היישוב עלי	32.076	35.264	city	
+karnei_shomron	Karnei Shomron	קרני שומרון	32.172	35.096	city	
+kedumim	Kedumim	יישוב קדומים|היישוב קדומים|קדומים שבשומרון	32.212	35.158	city	
+elkana	Elkana	יישוב אלקנה|היישוב אלקנה	32.110	35.035	city	
+alfei_menashe	Alfei Menashe	אלפי מנשה	32.171	35.011	city	
+alon_shvut	Alon Shvut	אלון שבות	31.654	35.128	city	
+elon_moreh	Elon Moreh	אלון מורה	32.233	35.330	city	
+shavei_shomron	Shavei Shomron	שבי שומרון	32.250	35.186	city	
+yitzhar	Yitzhar	יצהר	32.167	35.237	site	
+homesh	Homesh	מאחז חומש|ישיבת חומש|ישיבה בחומש	32.305	35.196	site	
+evyatar	Evyatar outpost	מאחז אביתר|יישוב אביתר|היישוב אביתר	32.120	35.275	site	
+susya	Susya	סוסיא	31.392	35.112	site	
+huwara	Huwara	חווארה	32.152	35.256	site	
+hizma	Hizma checkpoint	מחסום חיזמא|צומת חיזמא|חיזמא	31.835	35.262	junction	
+qalandia	Qalandia checkpoint	מחסום קלנדיה|קלנדיה	31.861	35.229	junction	
+zaim	Az-Za'ayyem checkpoint	מחסום א-זעים|מעבר א-זעים|מחסום הזעיים|מחסום א-זעיים	31.787	35.264	junction	
+tunnels_cp	Tunnels checkpoint	מחסום המנהרות	31.727	35.180	junction	
+allenby	Allenby crossing	מעבר אלנבי|גשר אלנבי	31.874	35.541	site	
+almog_j	Almog junction	צומת אלמוג	31.790	35.456	junction	
+shaar_binyamin	Sha'ar Binyamin	שער בנימין	31.865	35.262	junction	
+shilo_j	Shilo junction	צומת שילה	32.047	35.281	junction	
+rimonim	Rimonim	כיכר רימונים|צומת רימונים	31.935	35.338	junction	
+jit_j	Jit junction	צומת ג'ית	32.209	35.168	junction	
+barkan_j	Barkan interchange	מחלף ברקן|צומת ברקן	32.107	35.106	junction	
+elazar_j	Elazar junction	צומת אלעזר	31.661	35.140	junction	
+kesem	Kesem interchange	מחלף קסם|צומת קסם	32.106	34.963	junction	
+horashim	Horashim interchange	מחלף חורשים	32.135	34.970	junction	
+eyal_i	Eyal interchange	מחלף אייל	32.208	34.976	junction	
+nitzanei_oz	Nitzanei Oz interchange	מחלף ניצני עוז|צומת ניצני עוז	32.307	34.997	junction	
+baqa_i	Baqa-Jatt interchange	מחלף באקה|מחלף באקה-ג'ת	32.420	35.018	junction	
+iron_i	Iron interchange	מחלף עירון|צומת עירון|צומת ברקאי	32.476	35.022	junction	
+nachshonim	Nahshonim interchange	מחלף נחשונים	32.060	34.955	junction	
+ben_shemen	Ben Shemen interchange	מחלף בן שמן|מחלף בן-שמן|צומת בן שמן	31.958	34.935	junction	
+daniel_i	Daniel interchange	מחלף דניאל	31.928	34.935	junction	
+mesubim	Mesubim interchange	מחלף מסובים|צומת מסובים	32.035	34.830	junction	
+sirkin	Sirkin junction, Petah Tikva	צומת סירקין	32.078	34.910	junction	petah_tikva
+yarkon_i	Yarkon interchange	מחלף ירקון	32.113	34.915	junction	
+kfar_hayarok	HaKfar HaYarok junction	צומת הכפר הירוק	32.131	34.832	junction	ramat_hasharon
+hasira	HaSira interchange, Herzliya	מחלף הסירה	32.163	34.824	junction	herzliya
+neve_yamin	Neve Yamin junction	צומת נווה ימין	32.165	34.932	junction	kfar_saba
+dror_j	Dror junction	צומת דרור|מחלף דרורים|גשר דרורים	32.262	34.898	junction	
+yanai	Yanai interchange	מחלף ינאי	32.376	34.870	junction	
+havatzelet	Havatzelet interchange	מחלף חבצלת	32.356	34.866	junction	netanya
+olga	Givat Olga, Hadera	מחלף אולגה|גבעת אולגה	32.443	34.885	junction	hadera
+rokach	Rokach interchange, Tel Aviv	מחלף רוקח	32.100	34.803	junction	tel_aviv
+halacha	HaHalakha bridge, Tel Aviv	מחלף ההלכה|גשר ההלכה	32.090	34.800	junction	tel_aviv
+kibbutz_galuyot	Kibbutz Galuyot interchange, Tel Aviv	מחלף קיבוץ גלויות|צומת קיבוץ גלויות	32.050	34.781	junction	tel_aviv
+la_guardia	La Guardia interchange, Tel Aviv	מחלף לה גוארדיה|מחלף לה-גוארדיה	32.061	34.788	junction	tel_aviv
+hamedina_sq	HaMedina Square, Tel Aviv	כיכר המדינה|ככר המדינה	32.087	34.789	square	tel_aviv
+magen_david_sq	Magen David Square, Tel Aviv	כיכר מגן דוד|ככר מגן דוד	32.069	34.770	square	tel_aviv
+clock_sq	Clock Square, Jaffa	כיכר השעון|ככר השעון	32.055	34.756	square	jaffa
+gan_meir	Meir Garden, Tel Aviv	גן מאיר	32.073	34.773	site	tel_aviv
+levinsky	Levinsky Park, Tel Aviv	גן לוינסקי|גינת לוינסקי|פארק לוינסקי	32.058	34.777	site	tel_aviv
+charles_clore	Charles Clore Park, Tel Aviv	פארק צ'ארלס קלור|פארק צ'רלס קלור	32.060	34.761	site	tel_aviv
+yarkon_park	Yarkon Park, Tel Aviv	פארק הירקון	32.100	34.810	site	tel_aviv
+museum_plaza	Tel Aviv Museum plaza	רחבת מוזיאון תל אביב|רחבת המוזיאון	32.077	34.787	site	tel_aviv
+ta_court	Tel Aviv District Court	בית המשפט המחוזי בתל אביב|בית המשפט המחוזי תל אביב	32.078	34.788	site	tel_aviv
+likud_hq	Likud headquarters, Tel Aviv	מצודת זאב|מצודת זאב בתל אביב	32.073	34.777	site	tel_aviv
+hahagana_st	HaHagana station, Tel Aviv	תחנת ההגנה|רכבת ההגנה	32.054	34.785	site	tel_aviv
+zion_sq	Zion Square, Jerusalem	כיכר ציון|ככר ציון	31.782	35.220	square	jerusalem
+safra_sq	Safra Square, Jerusalem	כיכר ספרא|ככר ספרא	31.780	35.224	square	jerusalem
+president_res	President's Residence, Jerusalem	בית הנשיא|משכן הנשיא|מעון הנשיא	31.773	35.213	site	jerusalem
+pmo	Prime Minister's Office, Jerusalem	מול משרד ראש הממשלה|ליד משרד ראש הממשלה|מחוץ למשרד ראש הממשלה	31.782	35.204	site	jerusalem
+sanhedria	Sanhedria, Jerusalem	צומת סנהדריה|סנהדריה	31.799	35.220	site	jerusalem
+givat_shaul	Givat Shaul, Jerusalem	צומת גבעת שאול|גבעת שאול	31.790	35.192	site	jerusalem
+har_hotzvim	Har Hotzvim, Jerusalem	מחלף הר חוצבים|הר חוצבים	31.805	35.211	site	jerusalem
+shmuel_hanavi	Shmuel HaNavi St, Jerusalem	צומת שמואל הנביא|רחוב שמואל הנביא	31.794	35.225	site	jerusalem
+strauss_st	Strauss St, Jerusalem	רחוב שטראוס	31.786	35.219	site	jerusalem
+ramot	Ramot, Jerusalem	שכונת רמות|מחלף רמות|צומת רמות	31.815	35.195	site	jerusalem
+ramat_shlomo	Ramat Shlomo, Jerusalem	רמת שלמה	31.811	35.217	site	jerusalem
+neve_yaakov	Neve Yaakov, Jerusalem	נווה יעקב	31.842	35.242	site	jerusalem
+pisgat_zeev	Pisgat Ze'ev, Jerusalem	פסגת זאב	31.826	35.243	site	jerusalem
+har_nof	Har Nof, Jerusalem	הר נוף	31.786	35.176	site	jerusalem
+bayit_vegan	Bayit VeGan, Jerusalem	בית וגן	31.766	35.186	site	jerusalem
+mahane_yehuda	Mahane Yehuda, Jerusalem	שוק מחנה יהודה|מחנה יהודה	31.785	35.212	site	jerusalem
+jaffa_gate	Jaffa Gate, Jerusalem	שער יפו	31.777	35.228	site	jerusalem
+har_herzl	Mount Herzl, Jerusalem	הר הרצל	31.774	35.180	site	jerusalem
+jeru_cbs	Central Bus Station, Jerusalem	התחנה המרכזית בירושלים|תחנת יצחק נבון	31.789	35.203	site	jerusalem
+russian_compound	Russian Compound, Jerusalem	מגרש הרוסים	31.782	35.224	site	jerusalem
+jeru_court	Jerusalem District Court	בית המשפט המחוזי בירושלים|בית המשפט המחוזי ירושלים	31.787	35.230	site	jerusalem
+silwan	Silwan, Jerusalem	סילוואן	31.769	35.236	site	jerusalem
+issawiya	Issawiya, Jerusalem	עיסאוויה	31.799	35.246	site	jerusalem
+harel_i	Harel interchange	מחלף הראל	31.799	35.148	junction	mevaseret
+motza	Motza interchange	מחלף מוצא|צומת מוצא|עיקול מוצא	31.795	35.166	junction	jerusalem
+neve_ilan	Neve Ilan interchange	מחלף נווה אילן	31.806	35.080	junction	
+ponevezh	Ponevezh Yeshiva, Bnei Brak	ישיבת פוניבז'|ישיבת פוניבז	32.082	34.832	site	bnei_brak
+ramat_bs	Ramat Beit Shemesh	רמת בית שמש	31.716	34.986	site	bet_shemesh
+shimshon_j	Shimshon junction	צומת שמשון	31.780	34.990	junction	bet_shemesh
+har_tuv	Har Tuv junction	מחלף הר טוב|צומת הר טוב|הר טוב|הר-טוב	31.762	34.994	junction	bet_shemesh
+elah_j	HaElah junction	צומת האלה	31.685	34.963	junction	
+nahshon_j	Nahshon junction	צומת נחשון	31.831	34.957	junction	
+reem_j	Re'em (Masmiya) junction	צומת ראם|צומת מסמיה|מחלף ראם	31.760	34.785	junction	
+kanot	Kanot junction	צומת כנות	31.799	34.760	junction	
+nehora	Nehora junction	צומת נהורה	31.617	34.703	junction	
+gilat_j	Gilat junction	צומת גילת	31.330	34.655	junction	
+lehavim_j	Lehavim junction	צומת להבים|מחלף להבים	31.370	34.799	junction	
+shoket	Shoket junction	צומת שוקת|מחלף שוקת	31.308	34.906	junction	
+omer_j	Omer junction	צומת עומר	31.272	34.842	junction	
+reger	Reger junction, Beersheba	צומת רגר|שדרות רגר	31.255	34.797	junction	beer_sheva
+sde_teiman	Sde Teiman base	שדה תימן	31.287	34.723	site	
+shizafon	Shizafon junction	צומת שיזפון	30.042	35.018	junction	
+ketura_j	Ketura junction	צומת קטורה	29.968	35.064	junction	
+kerem_shalom	Kerem Shalom crossing	מעבר כרם שלום|כרם שלום	31.228	34.284	site	
+nitzana	Nitzana crossing	מעבר ניצנה|צומת ניצנה	30.880	34.418	site	
+zikim	Zikim	צומת זיקים|חוף זיקים|מעבר זיקים|קיבוץ זיקים	31.608	34.521	site	
+nir_oz	Nir Oz	ניר עוז	31.311	34.404	site	
+kfar_aza	Kfar Aza	כפר עזה	31.484	34.533	site	
+nahal_oz	Nahal Oz	נחל עוז	31.472	34.497	site	
+beeri	Kibbutz Be'eri	קיבוץ בארי	31.424	34.491	site	
+ashdod_port	Ashdod Port	נמל אשדוד	31.827	34.645	site	ashdod
+haifa_port	Haifa Port	נמל חיפה	32.822	35.003	site	haifa
+bat_galim	Bat Galim, Haifa	בת גלים	32.833	34.978	site	haifa
+german_colony_h	German Colony, Haifa	המושבה הגרמנית בחיפה|המושבה הגרמנית חיפה	32.818	34.988	site	haifa
+carmel_center	Carmel Center, Haifa	מרכז הכרמל	32.806	34.986	site	haifa
+kiryat_haim	Kiryat Haim, Haifa	קריית חיים|קרית חיים	32.827	35.065	site	haifa
+elyakim_i	Elyakim interchange	מחלף אליקים	32.632	35.072	junction	
+hamovil	HaMovil junction	מחלף המוביל|צומת המוביל	32.755	35.234	junction	
+alonim_j	Alonim junction	צומת אלונים	32.720	35.142	junction	
+ahihud_j	Ahihud junction	צומת אחיהוד	32.912	35.172	junction	
+mahanayim_j	Mahanayim junction	צומת מחניים	32.988	35.572	junction	
+kadoorie_j	Kadoorie junction	צומת כדורי	32.700	35.404	junction	
+meron	Mount Meron (Rashbi tomb)	הר מירון|קבר הרשב"י|ציון הרשב"י	32.981	35.441	site	
+ayalon_prison	Ayalon Prison, Ramla	כלא איילון|כלא ניצן	31.920	34.870	site	ramla
+ofer_prison	Ofer Prison	כלא עופר|מחנה עופר	31.854	35.178	site	
+gilboa_prison	Gilboa / Shata Prison	כלא גלבוע|כלא שאטה|כלא שטה	32.549	35.422	site	
+megiddo_prison	Megiddo Prison	כלא מגידו	32.573	35.190	site	
+hasharon_prison	HaSharon / Hadarim prisons	כלא השרון|כלא הדרים|כלא רימונים	32.266	34.901	site	
+eshel_hanasi	Eshel HaNasi junction	צומת אשל הנשיא|אשל הנשיא	31.326	34.697	junction	
+elad_j	Elad junction	צומת אלעד	32.050	34.966	junction	elad
+elifelet_j	Elifelet junction	צומת אליפלט|אליפלט	32.946	35.552	junction	
+mevaseret_j	Mevaseret junction	צומת מבשרת|מחלף מבשרת	31.797	35.152	junction	mevaseret
+beit_gamliel	Beit Gamliel	בית גמליאל	31.851	34.763	site	
+gov_complex_jeru	Government complex, Jerusalem	קריית הממשלה בירושלים|קרית הממשלה בירושלים|קריית הממשלה ירושלים	31.782	35.203	site	jerusalem
+gov_complex_ta	Government complex Tel Aviv	קריית הממשלה בתל אביב|קרית הממשלה בתל אביב|קריית הממשלה תל אביב	32.073	34.790	site	tel_aviv
+shaul_gate	Shaul Gate, HaKirya	שער שאול	32.076	34.788	site	tel_aviv
