@@ -25,7 +25,10 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import il.hafgana.engine.*
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 
@@ -35,6 +38,7 @@ class App : Application() {
     /** Replaced in tests. */
     internal var testScanner: Scanner? = null
     val scanner get() = testScanner ?: real
+    val remote by lazy { Remote(store) }
     override fun onCreate() {
         super.onCreate(); Notifier.channels(this)
         // Building the table of places takes a moment; do it before a screen needs it.
@@ -46,9 +50,24 @@ class App : Application() {
     /** One complete check: position, sources, alerts, widget. Null when another check is already running. */
     suspend fun check(force: Boolean): Scanner.Result? {
         Locator.refresh(this, store)
-        val r = withTimeoutOrNull(110_000) { scanner.scan(force) }
+        val r = fromServer() ?: run {
+            // After checking by itself the phone's list is no longer the one the server knows.
+            if (store.state.value.server.rev.isNotEmpty()) store.update { it.copy(server = it.server.copy(rev = "")) }
+            withTimeoutOrNull(if (store.settings.value.serverUrl.isEmpty()) 110_000 else 80_000) { scanner.scan(force) }
+        }
         Notifier.alert(this, store); Widget.update(this)
         return r
+    }
+
+    /** Null when there is no server or it does not answer; the phone then asks the sources itself. */
+    private suspend fun fromServer(): Scanner.Result? {
+        if (store.settings.value.serverUrl.isEmpty() || !Net.online(this)) return null
+        val t0 = System.currentTimeMillis()
+        val a = withTimeoutOrNull(30_000) { remote.fetch() } ?: Remote.Answer.FAILED
+        if (a == Remote.Answer.FAILED) return null
+        val ok = store.state.value.health.values.count { it.ok }; val bad = store.state.value.health.size - ok
+        store.update { s -> s.copy(scans = s.scans.filter { t0 - it.at in 0..24 * ProtestEvent.HOUR } + ScanRecord(t0, ok, bad, true, (System.currentTimeMillis() - t0).coerceAtLeast(0))) }
+        return Scanner.Result(emptyList(), ok, bad)
     }
 }
 
@@ -95,6 +114,9 @@ class ScanService : Service() {
     override fun onCreate() {
         super.onCreate(); live = this
         runCatching { getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(network) }
+        val store = Store.get(this)
+        // A line held open to the user's server, so that news arrives at once instead of at the next check.
+        scope.launch { store.settings.map { listOf(it.serverUrl, it.serverKey, "${it.monitoring}", "${it.lessOnMobile}") }.distinctUntilChanged().collectLatest { if (it[0].isNotEmpty() && store.settings.value.monitoring) listen(application as App) } }
     }
 
     override fun onStartCommand(i: Intent?, flags: Int, startId: Int): Int {
@@ -131,6 +153,30 @@ class ScanService : Service() {
                 // The connection may have come back while the check was failing.
                 if (waiting && first && Net.online(this@ScanService)) back()
             } catch (e: CancellationException) { throw e } catch (e: Exception) { Log.e(TAG, "Scan failed: ${e.javaClass.simpleName}") } finally { if (lock.isHeld) lock.release() }
+        }
+    }
+
+    private suspend fun listen(app: App) {
+        val store = app.store; var wait = 240; var failed = 0
+        while (true) {
+            if (!Net.online(this) || store.settings.value.lessOnMobile && Net.metered(this)) { delay(60_000); continue }
+            val t = SystemClock.elapsedRealtime()
+            val a = app.remote.fetch(wait)
+            if (a == Remote.Answer.FAILED) {
+                // Some hosts cut a silent connection after about 100 seconds; ask for shorter waits there.
+                if (SystemClock.elapsedRealtime() - t > 50_000 && wait > 85) { wait = 85; continue }
+                delay(minOf(300_000L, 15_000L shl minOf(failed++, 5))); continue
+            }
+            failed = 0
+            if (a == Remote.Answer.NEW) {
+                val lock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "hafgana:news").apply { setReferenceCounted(false); acquire(30_000) }
+                try {
+                    Locator.refresh(this, store); Notifier.alert(this, store); Widget.update(this)
+                    getSystemService(NotificationManager::class.java).notify(1, Notifier.ongoing(this, store))
+                } catch (e: RuntimeException) { Log.e(TAG, "News: ${e.javaClass.simpleName}") } finally { if (lock.isHeld) lock.release() }
+            }
+            // A server that answers at once although it was asked to wait must not be asked in a tight loop.
+            if (SystemClock.elapsedRealtime() - t < 3_000) delay(3_000)
         }
     }
 

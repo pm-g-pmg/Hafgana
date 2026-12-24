@@ -64,6 +64,25 @@ class ServiceTest {
         assertFalse(shadowOf(s).isStoppedBySelf); assertEquals("specialUse", android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE, s.foregroundServiceType)
     }
 
+    private fun connected() { val cm = app.getSystemService(ConnectivityManager::class.java); shadowOf(cm).setNetworkCapabilities(cm.activeNetwork, ShadowNetworkCapabilities.newInstance().also { shadowOf(it).addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) }) }
+    private fun phonesServer(answer: (Int) -> MockResponse): MockWebServer { var n = 0; return MockWebServer().apply { dispatcher = object : Dispatcher() { override fun dispatch(request: RecordedRequest) = if ("wait=0" in request.path!!) MockResponse().setResponseCode(204).setHeader("X-Age", "0") else answer(n++) }; start() } }
+
+    @Test fun newsFromTheServerArrivesWithoutACheck() {
+        val e = """{"id":"n","placeId":"bnei_brak","date":null,"time":null,"endTime":null,"types":["ROAD_BLOCK"],"reason":"DRAFT","organizers":[],"legal":"NOT_STATED","legalEvidence":null,"roads":[],"tense":"NOW","liveSeen":${System.currentTimeMillis()},"endedSeen":null,"cancelled":false,"sources":[{"outlet":"A","category":"NEWS","url":"https://a.b/1","snippet":"x","published":${System.currentTimeMillis()}}],"firstSeen":1}"""
+        val s = phonesServer { if (it == 0) MockResponse().setHeader("X-Age", "0").setBody("""{"rev":"1","events":[$e]}""") else MockResponse().setHeadersDelay(30, java.util.concurrent.TimeUnit.SECONDS) }
+        val before = server.requestCount; connected()
+        try {
+            store.edit { it.copy(serverUrl = s.url("/").toString()) }; shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS); service()
+            until("news") { store.state.value.events.any { it.id == "n" } }; until("alert") { "n" in store.state.value.alerted }
+            assertEquals("the phone leaves the sources to the server", before, server.requestCount)
+        } finally { live?.destroy(); live = null; runCatching { s.shutdown() } }
+    }
+
+    @Test fun withoutAnAnswerFromTheServerThePhoneChecksItself() {
+        val s = MockWebServer().apply { start() }; val url = s.url("/").toString(); s.shutdown(); connected()
+        store.edit { it.copy(serverUrl = url) }; service(); until("own check") { scans() == 1 && server.requestCount > 0 }; assertNotNull(store.state.value.server.error)
+    }
+
     @Test fun aRunningServiceIsUsedDirectly() {
         service(); until("scan") { scans() == 1 && !store.scanning.value }; while (shadowOf(app).nextStartedService != null) { /* clear */ }
         ShadowSystemClock.advanceBy(Duration.ofMinutes(5)); assertTrue(ScanService.start(app)); until("second") { scans() == 2 }

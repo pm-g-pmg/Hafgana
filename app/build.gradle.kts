@@ -9,7 +9,7 @@ android {
     namespace = "il.hafgana.app"
     compileSdk = 35
     buildToolsVersion = "35.0.0"
-    defaultConfig { applicationId = "il.hafgana.radar"; minSdk = 26; targetSdk = 35; versionCode = 3; versionName = "2.0" }
+    defaultConfig { applicationId = "il.hafgana.radar"; minSdk = 26; targetSdk = 35; versionCode = 4; versionName = "2.1" }
     signingConfigs {
         if (keys.isNotEmpty()) create("release") {
             storeFile = rootProject.file(keys.getProperty("storeFile")); storePassword = keys.getProperty("storePassword")
@@ -28,13 +28,12 @@ android {
     }
 }
 dependencies {
-    implementation(project(":engine"))
+    implementation(project(":scan"))
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.core:core-ktx:1.15.0")
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     testImplementation(kotlin("test-junit"))
     testImplementation("org.robolectric:robolectric:4.14.1")

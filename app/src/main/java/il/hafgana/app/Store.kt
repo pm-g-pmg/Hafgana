@@ -40,54 +40,16 @@ data class Settings(
     val waNotifications: Boolean = false,
     val xToken: String = "",
     val xDailyCap: Int = 100,
+    /** The user's own server (https), which then does the checking; empty = this phone asks the sources itself. */
+    val serverUrl: String = "",
+    val serverKey: String = "",
     val onboarded: Boolean = false,
 ) {
     fun interval(metered: Boolean) = if (lessOnMobile && metered) maxOf(intervalMin, 15) else intervalMin
 }
 
-@Serializable
-data class Health(val ok: Boolean, val items: Int, val error: String?, val at: Long)
-
-/** One check, kept for a day so that the user can see whether the rhythm holds. */
-@Serializable
-data class ScanRecord(val at: Long, val ok: Int, val failed: Int, val online: Boolean, val ms: Long = 0)
-
-/** What the scanner must still know after a restart. It is saved together with the events it led to, so nothing is skipped after a kill. */
-@Serializable
-data class ScanMemory(
-    val lastDeep: Long = 0,
-    val turn: Int = 0,
-    /** Highest post number read per Telegram channel. */
-    val cursors: Map<String, Long> = emptyMap(),
-    /** Last successful read per feed. */
-    val read: Map<String, Long> = emptyMap(),
-    /** Hosts that asked for a pause, and until when. */
-    val paused: Map<String, Long> = emptyMap(),
-    /** Articles already handled, with the number of failed attempts (0 = read). */
-    val articles: Map<String, Int> = emptyMap(),
-)
-
-@Serializable
-data class State(
-    val events: List<ProtestEvent> = emptyList(),
-    /** Events the user was told about, that they started, and that they were cancelled. */
-    val alerted: Set<String> = emptySet(),
-    val alertedLive: Set<String> = emptySet(),
-    val alertedCancelled: Set<String> = emptySet(),
-    /** Events of the summary notification that may still be on screen. */
-    val digest: Set<String> = emptySet(),
-    /** Something was held back during quiet time and is due as one summary. */
-    val held: Boolean = false,
-    val health: Map<String, Health> = emptyMap(),
-    val lastScan: Long = 0,
-    val gpsLat: Double? = null, val gpsLon: Double? = null, val gpsAt: Long = 0,
-    val xSince: String? = null, val xDay: String = "", val xCount: Int = 0,
-    val memory: ScanMemory = ScanMemory(),
-    val scans: List<ScanRecord> = emptyList(),
-)
-
 /** All data stays in app-private files; writes are atomic so a killed process cannot corrupt them. */
-class Store internal constructor(private val dir: File) {
+class Store internal constructor(private val dir: File) : ScanStore {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; coerceInputValues = true }
     private val settingsFile = AtomicFile(File(dir, "settings.json"))
     /** Losing the settings would silently end monitoring, so a second copy is kept. */
@@ -96,8 +58,9 @@ class Store internal constructor(private val dir: File) {
     private val _settings = MutableStateFlow(read<Settings>(settingsFile) ?: read<Settings>(settingsCopy) ?: Settings())
     private val _state = MutableStateFlow(read<State>(stateFile) ?: State())
     val settings: StateFlow<Settings> = _settings
-    val state: StateFlow<State> = _state
-    val scanning = MutableStateFlow(false)
+    override val state: StateFlow<State> = _state
+    override val x get() = settings.value.let { XConfig(it.xToken, it.xDailyCap) }
+    override val scanning = MutableStateFlow(false)
 
     private inline fun <reified T> read(f: AtomicFile): T? {
         val text = runCatching { f.readFully().decodeToString() }.getOrNull() ?: return null
@@ -118,29 +81,21 @@ class Store internal constructor(private val dir: File) {
         _settings.value = change(_settings.value)
         json.encodeToString(_settings.value).let { write(settingsFile, it); write(settingsCopy, it) }
     }
-    @Synchronized fun update(change: (State) -> State) {
-        val next = trim(change(_state.value))
+    @Synchronized override fun update(change: (State) -> State) {
+        val next = change(_state.value).trimmed()
         if (next == _state.value) return
         _state.value = next; write(stateFile, json.encodeToString(next))
-    }
-    private fun trim(s: State): State {
-        val events = if (s.events.size <= MAX_EVENTS) s.events else java.time.Instant.now().let { now ->
-            // What is over goes first, then what was reported longest ago.
-            s.events.sortedWith(compareBy<ProtestEvent> { it.status(now) >= Status.ENDED }.thenByDescending { it.lastReport }).take(MAX_EVENTS)
-        }
-        return s.copy(events = events, scans = s.scans.takeLast(MAX_SCANS), memory = s.memory.copy(articles = s.memory.articles.entries.toList().takeLast(400).associate { it.toPair() }))
     }
 
     /** GPS position if chosen and known, otherwise the home city. */
     fun here(): Here? = here(settings.value, state.value)
 
     companion object {
-        const val MAX_EVENTS = 800
-        /** A day at five minutes, with room for manual checks. */
-        const val MAX_SCANS = 400
+        const val MAX_EVENTS = State.MAX_EVENTS
+        const val MAX_SCANS = State.MAX_SCANS
         @Volatile private var instance: Store? = null
         fun get(c: Context): Store = instance ?: synchronized(this) { instance ?: Store(c.applicationContext.filesDir).also { instance = it } }
         fun here(s: Settings, st: State): Here? =
-            if (s.useGps && st.gpsLat != null && st.gpsLon != null) Here(st.gpsLat, st.gpsLon) else Places[s.homeCity]?.let { Here(it.lat, it.lon) }
+            st.gpsLat?.let { la -> st.gpsLon?.let { lo -> Here(la, lo) } }?.takeIf { s.useGps } ?: Places[s.homeCity]?.let { Here(it.lat, it.lon) }
     }
 }

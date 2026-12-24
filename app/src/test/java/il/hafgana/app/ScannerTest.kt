@@ -167,6 +167,26 @@ class ScannerTest {
         run(s); assertTrue(asked.last { it.startsWith("/2/") }.contains("since_id=12")); assertEquals(2, store.state.value.xCount)
     }
 
+    @Test fun xAsksOnlyForWhatIsWorthPaying() {
+        store.edit { it.copy(xToken = "k", xDailyCap = 100) }; var n = 0
+        answer = { r -> if (r.path!!.startsWith("/2/")) ok("""{"data":[${(1..r.requestUrl!!.queryParameter("max_results")!!.toInt()).joinToString(",") { """{"id":"${++n}","text":"$plan","created_at":"${Instant.ofEpochMilli(now - 60_000)}"}""" }}]}""") else ok(feed()) }
+        val s = Scanner(store, tmp.newFolder(), listOf(rss("a")), server.url("/").toString().removeSuffix("/"), clock = { now })
+        repeat(3) { run(s) }; assertEquals("noon: half is kept for the evening", 50, store.state.value.xCount); assertEquals("X", store.state.value.events.single().sources[0].outlet)
+        assertTrue(asked.filter { it.startsWith("/2/") }.none { "author_id" in it || "expansions" in it })
+        now += 5 * 3_600_000; repeat(3) { run(s) }; assertEquals(100, store.state.value.xCount)
+    }
+
+    @Test fun xQueriesFit() {
+        val q = XQuery.all((1..60).map { "@account_no_$it" } + listOf("bad name", "x\") OR (a", "")); assertTrue(q.size > 2); assertTrue(q.all { it.length <= XQuery.MAX })
+        assertEquals(60, q.sumOf { Regex("from:account_no_\\d+").findAll(it).count() }); assertTrue(q.none { "bad" in it || "\") OR (a" in it }); assertEquals(1, XQuery.all(emptyList()).size)
+    }
+
+    @Test fun aQuickScanLeavesGoogleAlone() {
+        answer = { ok(feed(plan)) }; val s = scanner(rss("a"), rss("g", Kind.GOOGLE, emptyList())); run(s); asked.clear()
+        runBlocking { s.scan(quick = true) }; assertEquals(listOf("/a"), asked.toList()); now += 2 * 3_600_000; asked.clear()
+        runBlocking { s.scan(quick = true) }; assertEquals(listOf("/a"), asked.toList()); val deep = store.state.value.memory.lastDeep; run(s); assertTrue(store.state.value.memory.lastDeep > deep); assertTrue("/g" in asked)
+    }
+
     @Test fun anXMarkThatIsTooOldIsGivenUp() {
         store.edit { it.copy(xToken = "k") }; store.update { it.copy(xSince = "12", lastScan = now - 60_000) }
         answer = { r -> if ("since_id" in r.path!!) MockResponse().setResponseCode(400) else if (r.path!!.startsWith("/2/")) ok("{}") else ok(feed()) }

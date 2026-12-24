@@ -1,0 +1,10 @@
+**/build
+.git
+.gradle
+.kotlin
+.claude
+app
+docs
+*.jks
+keystore.properties
+local.properties

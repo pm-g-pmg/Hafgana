@@ -16,7 +16,7 @@ object Merger {
     private fun compatible(a: Reason, b: Reason) = a == b || a in vague || b in vague || (a in political && b in political) || (a in hostages && b in hostages)
 
     /** The same place, or a city and a spot inside it. */
-    private fun sameArea(a: ProtestEvent, b: ProtestEvent) = a.placeId == b.placeId || a.placeId != null && b.placeId != null && (Places[a.placeId]?.cityId == b.placeId || Places[b.placeId]?.cityId == a.placeId)
+    fun sameArea(a: ProtestEvent, b: ProtestEvent) = a.placeId == b.placeId || a.placeId != null && b.placeId != null && (Places[a.placeId]?.cityId == b.placeId || Places[b.placeId]?.cityId == a.placeId)
     private fun near(a: Long?, b: Long?, hours: Int) = a != null && b != null && abs(a - b) <= hours * ProtestEvent.HOUR
     /** Seen at 22:50 and again at 00:10: one night, not two events. */
     private fun continues(a: ProtestEvent, b: ProtestEvent) = near(a.liveSeen, b.liveSeen, 3) && (a.time == null || b.time == null)

@@ -1,0 +1,89 @@
+package il.hafgana.app
+
+import il.hafgana.app.Remote.Companion.with
+import il.hafgana.engine.*
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import okhttp3.mockwebserver.*
+import org.junit.*
+import org.junit.Assert.*
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.time.Instant
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class RemoteTest {
+    @get:Rule val tmp = TemporaryFolder()
+    private val server = MockWebServer()
+    private lateinit var store: Store
+    private val now = System.currentTimeMillis()
+    private val json = Json { encodeDefaults = true }
+    @Before fun start() { server.start(); store = Store(tmp.newFolder()); use() }
+    @After fun stop() { runCatching { server.shutdown() } }
+    private fun use() = store.edit { it.copy(serverUrl = server.url("/").toString(), serverKey = "s") }
+    private fun event(id: String, place: String = "kaplan", post: String = "https://t.me/a/$id") = ProtestEvent(id, place, Instant.ofEpochMilli(now).atZone(ISRAEL).toLocalDate().plusDays(1).toString(), "19:00", null, listOf(EventType.DEMONSTRATION), Reason.ANTI_GOV,
+        emptyList(), Legal.NOT_STATED, null, emptyList(), Tense.FUTURE, null, null, false, listOf(SourceRef("Channel", Category.NEWS, post, "text", now)), now)
+    private fun list(rev: String, vararg e: ProtestEvent) = MockResponse().setHeader("X-Age", "10").setBody(json.encodeToString(Snapshot(1, rev, now, mapOf("a" to Health(true, 1, null, now)), e.toList())))
+    private fun fetch() = runBlocking { Remote(store).fetch() }
+    private val state get() = store.state.value
+
+    @Test fun takesTheListAndAsksOnlyForChanges() {
+        server.enqueue(list("r1", event("e"))); assertEquals(Remote.Answer.NEW, fetch()); assertEquals("e", state.events.single().id); assertEquals("r1", state.server.rev); assertTrue(now - state.lastScan in 0..12_000)
+        server.enqueue(MockResponse().setResponseCode(204).setHeader("X-Age", "0")); assertEquals(Remote.Answer.SAME, fetch()); assertEquals("e", state.events.single().id)
+        assertEquals("/v1/events?rev=&wait=0", server.takeRequest().path); val r = server.takeRequest(); assertEquals("/v1/events?rev=r1&wait=0", r.path); assertEquals("s", r.getHeader("X-Key"))
+    }
+
+    @Test fun nothingAboutTheUserIsSent() {
+        store.edit { it.copy(homeCity = "bnei_brak", watched = listOf("haifa"), useGps = true) }; store.update { it.copy(gpsLat = 32.0871, gpsLon = 34.8332) }
+        server.enqueue(list("r")); fetch(); val r = server.takeRequest(); val all = r.requestLine + r.headers + r.body.readUtf8()
+        for (x in listOf("bnei", "haifa", "32.08", "34.83")) assertFalse(x, x in all)
+    }
+
+    @Test fun failuresKeepTheList() {
+        server.enqueue(list("r1", event("e"))); fetch()
+        for ((a, why) in listOf(MockResponse().setResponseCode(401) to "Wrong access code", MockResponse().setResponseCode(503) to "Server is starting", MockResponse().setBody("<html>hello") to "Not a Hafgana Radar server",
+            MockResponse().setHeader("X-Age", "10").setBody("{}") to "Not a Hafgana Radar server", MockResponse().setResponseCode(204).setHeader("X-Age", "1000") to "Server has stopped checking")) {
+            server.enqueue(a); assertEquals(Remote.Answer.FAILED, fetch()); assertEquals(why, state.server.error); assertEquals("e", state.events.single().id)
+        }
+        server.enqueue(MockResponse().setResponseCode(204).setHeader("X-Age", "0")); fetch(); assertNull(state.server.error)
+    }
+
+    @Test fun anotherServerIsAskedForEverything() {
+        server.enqueue(list("r1", event("e"))); fetch(); server.takeRequest(); store.edit { it.copy(serverUrl = server.url("/x").toString()) }
+        server.enqueue(list("r9", event("f", "haifa"))); fetch(); assertEquals("/x/v1/events?rev=&wait=0", server.takeRequest().path); assertEquals(listOf("f"), state.events.map { it.id })
+    }
+
+    @Test fun oneBadEventDoesNotCostTheOthers() {
+        val bad = json.encodeToString(event("b")).replace("DEMONSTRATION", "FLASH_MOB"); val evil = event("c", "haifa", "javascript:alert(1)"); val dateless = event("d").copy(date = "yesterday")
+        val body = """{"v":2,"rev":"r","new":1,"events":[$bad,${json.encodeToString(event("a"))},${json.encodeToString(evil)},${json.encodeToString(dateless)},7]}"""
+        server.enqueue(MockResponse().setHeader("X-Age", "0").setBody(body)); assertEquals(Remote.Answer.NEW, fetch())
+        assertEquals(setOf("a", "c"), state.events.map { it.id }.toSet()); assertEquals("", state.events.first { it.id == "c" }.sources[0].url)
+    }
+
+    @Test fun anEventIsNotAnnouncedTwiceWhenTheServerCallsItOtherwise() {
+        val before = State(events = listOf(event("mine", post = "https://t.me/a/1"), event("same", "haifa")), alerted = setOf("mine", "same", "gone"), alertedLive = setOf("mine"))
+        val s = before.with(Snapshot(events = listOf(event("theirs", post = "https://t.me/a/1"), event("same", "haifa"), event("other", "karkur", "https://t.me/a/1"))), Instant.ofEpochMilli(now))
+        assertEquals(setOf("theirs", "same"), s.alerted); assertEquals(setOf("theirs"), s.alertedLive)
+    }
+
+    @Test fun whatThisPhoneFoundItselfStays() {
+        val s = Scanner(store, tmp.newFolder(), emptyList())
+        s.ingest(listOf(Post("X: rep", Category.X, "https://x.com/search?q=1", "מפגינים חוסמים כעת את צומת קפלן בתל אביב", Instant.ofEpochMilli(now)))); assertEquals(1, state.own.size)
+        server.enqueue(list("r1", event("h", "haifa"))); fetch(); assertEquals(setOf("kaplan", "haifa"), state.events.map { it.placeId }.toSet())
+        server.enqueue(list("r2")); fetch(); assertEquals("the server's own event is gone, ours is not", setOf("kaplan"), state.events.map { it.placeId }.toSet())
+    }
+
+    @Test fun addresses() {
+        assertEquals("https://a.onrender.com", Remote.address(" a.onrender.com/ ")); assertEquals("https://a.b/c", Remote.address("https://a.b/c/")); for (x in listOf("", "  ", "https://", "a b", "https://u:p@a.b", "ftp://a.b")) assertNull(x, Remote.address(x))
+    }
+
+    /** Against a server that is really running: HAFGANA_SERVER=http://localhost:8080 */
+    @Test fun realServer() {
+        val url = System.getenv("HAFGANA_SERVER"); Assume.assumeTrue(url != null); store.edit { it.copy(serverUrl = url!!, serverKey = System.getenv("HAFGANA_KEY").orEmpty()) }
+        assertEquals(state.server.error, Remote.Answer.NEW, fetch()); println("REAL ${state.events.size} events, ${state.health.size} feeds"); assertTrue(state.events.size > 20); assertEquals(Remote.Answer.SAME, fetch())
+    }
+}

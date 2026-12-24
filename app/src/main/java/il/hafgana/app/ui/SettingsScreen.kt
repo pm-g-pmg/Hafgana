@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
@@ -42,6 +43,7 @@ fun SettingsScreen(store: Store) {
         AlertGroup(store, s)
         QuietGroup(store, s)
         CheckingGroup(store, s)
+        ServerGroup(store, s)
         RunningGroup(store, s)
         PhoneGroup(store, s)
         AboutGroup()
@@ -142,6 +144,30 @@ private fun CheckingGroup(store: Store, s: Settings) = Group(R.drawable.ic_refre
     Ask(t("How often", "באיזו תדירות"))
     ChoiceChips(listOf(5, 10, 15, 30), { it == s.intervalMin }, { if (he) "כל $it דק'" else "Every $it min" }) { v -> store.edit { it.copy(intervalMin = v) }; if (s.monitoring) ScanService.schedule(c, Net.interval(c)) }
     SwitchRow(t("Use less mobile data", "חסוך בנתונים סלולריים"), s.lessOnMobile, note = t("Without Wi-Fi, check every 15 minutes at most. Checking every 5 minutes can use tens of MB a day.", "ללא Wi-Fi, הבדיקה תיעשה לכל היותר כל 15 דקות. בדיקה כל 5 דקות עלולה לצרוך עשרות מגה-בייט ביום.")) { v -> store.edit { it.copy(lessOnMobile = v) }; if (s.monitoring) ScanService.schedule(c, Net.interval(c)) }
+}
+
+@Composable
+internal fun ServerGroup(store: Store, s: Settings) = Group(R.drawable.ic_megaphone, t("Own server", "שרת משלך")) {
+    val c = LocalContext.current; val he = LocalHe.current; val st by store.state.collectAsState(); val sv = st.server
+    Note(t("Optional. Your own server reads the sources every minute and sends news to this phone at once, which saves battery and data. Your places and location are not sent to it. If it does not answer, this phone checks by itself.",
+        "רשות. שרת משלך קורא את המקורות בכל דקה ושולח חדשות לטלפון מיד, וכך נחסכים סוללה ונתונים. המקומות והמיקום שלך אינם נשלחים אליו. אם אינו עונה, הטלפון בודק בעצמו."))
+    if (s.serverUrl.isNotEmpty()) Row(Modifier.padding(vertical = 6.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        val good = sv.url == s.serverUrl && sv.contactAt > 0 && sv.error == null; val waiting = sv.url != s.serverUrl || sv.contactAt == 0L && sv.error == null
+        Glyph(if (good) R.drawable.ic_status_ended else if (waiting) R.drawable.ic_status_upcoming else R.drawable.ic_warning, null, 22.dp, LocalPalette.current.let { if (good) it.good.ink else if (waiting) it.ended.ink else it.unclear.ink })
+        Column(Modifier.weight(1f)) {
+            Text(if (good) t("Connected", "מחובר") else if (waiting) t("Connecting…", "מתחבר…") else t("Not connected; this phone checks by itself", "לא מחובר; הטלפון בודק בעצמו"), style = MaterialTheme.typography.titleSmall)
+            Note(if (sv.error != null && !waiting) Words.trouble(sv.error, he) else s.serverUrl.substringAfter("://"))
+        }
+    }
+    var url by remember(s.serverUrl) { mutableStateOf(s.serverUrl) }; var key by remember(s.serverKey) { mutableStateOf(s.serverKey) }
+    val address = Remote.address(url)?.takeIf { it.startsWith("https://") }; val bad = url.isNotBlank() && address == null
+    OutlinedTextField(url, { url = it }, Modifier.fillMaxWidth().padding(top = 4.dp), label = { Text(t("Server address", "כתובת השרת")) }, placeholder = { Text("https://") }, singleLine = true, isError = bad, shape = MaterialTheme.shapes.small,
+        supportingText = if (bad) ({ Text(t("This is not a valid https address", "זו אינה כתובת https תקינה")) }) else null, keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri))
+    OutlinedTextField(key, { key = it }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text(t("Access code, if you set one", "קוד גישה, אם הוגדר")) }, singleLine = true, shape = MaterialTheme.shapes.small, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password))
+    Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(10.dp)) {
+        Button({ store.edit { it.copy(serverUrl = address!!, serverKey = key.trim()) }; ScanService.start(c, true) }, Modifier.heightIn(min = 48.dp), enabled = address != null && (address != s.serverUrl || key.trim() != s.serverKey)) { Text(t("Connect", "התחבר")) }
+        if (s.serverUrl.isNotEmpty()) OutlinedButton({ store.edit { it.copy(serverUrl = "", serverKey = "") }; ScanService.start(c, true) }, Modifier.heightIn(min = 48.dp)) { Text(t("Stop using it", "הפסק להשתמש")) }
+    }
 }
 
 @Composable

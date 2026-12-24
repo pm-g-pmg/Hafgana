@@ -104,15 +104,15 @@ object Parsers {
         Post(feed.name, feed.category, "https://t.me/$id", text, at)
     }
 
-    /** X API v2 recent search with expansions=author_id. */
+    /** X API v2 recent search. Author names are there only if they were asked for (and paid). */
     fun x(json: String): List<Post> {
         val root = Json.parseToJsonElement(json).jsonObject
         val users = root["includes"]?.jsonObject?.get("users")?.jsonArray.orEmpty().associate { it.jsonObject["id"]!!.jsonPrimitive.content to it.jsonObject["username"]!!.jsonPrimitive.content }
         return root["data"]?.jsonArray.orEmpty().mapNotNull { e ->
             val o = e.jsonObject
-            val user = users[o["author_id"]?.jsonPrimitive?.content] ?: "i"
+            val user = users[o["author_id"]?.jsonPrimitive?.content]
             val text = o["note_tweet"]?.jsonObject?.get("text")?.jsonPrimitive?.content ?: o["text"]!!.jsonPrimitive.content
-            Post("X @$user", Category.X, "https://x.com/$user/status/${o["id"]!!.jsonPrimitive.content}", text, instant(o["created_at"]!!.jsonPrimitive.content) ?: return@mapNotNull null)
+            Post(if (user == null) "X" else "X @$user", Category.X, "https://x.com/${user ?: "i"}/status/${o["id"]!!.jsonPrimitive.content}", text, instant(o["created_at"]!!.jsonPrimitive.content) ?: return@mapNotNull null)
         }
     }
 

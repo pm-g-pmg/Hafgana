@@ -1,0 +1,21 @@
+# On a machine of your own:  DOMAIN=radar.example.org docker compose -f server/compose.yml up -d --build
+services:
+  radar:
+    build: ..
+    restart: unless-stopped
+    volumes: [radar:/data]
+    environment:
+      ACCESS_KEY: ${ACCESS_KEY:-}
+      X_TOKEN: ${X_TOKEN:-}
+      X_DAILY_CAP: ${X_DAILY_CAP:-300}
+      X_ACCOUNTS: ${X_ACCOUNTS:-}
+  # Gets and renews the https certificate by itself.
+  web:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    volumes: [caddy:/data]
+    command: caddy reverse-proxy --from ${DOMAIN:?Set DOMAIN to the name that points to this machine} --to radar:8080
+volumes:
+  radar:
+  caddy:

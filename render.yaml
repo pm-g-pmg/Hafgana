@@ -1,0 +1,15 @@
+# One-click setup on render.com, see server/README.md
+services:
+  - type: web
+    name: hafgana-radar
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /
+    envVars:
+      - key: ACCESS_KEY
+        sync: false
+      - key: X_TOKEN
+        sync: false
+      - key: X_DAILY_CAP
+        value: "300"

@@ -7,7 +7,8 @@ what kind it is, whether it is reported as licensed, and how close it is to them
 
 | Question | Decision | Why |
 |---|---|---|
-| Server or phone? | Everything runs on the phone | No account, hosting bill or central log of users' locations |
+| Server or phone? | The phone alone is enough. Optional since 2.1: the user's own server does the checking and pushes news; the phone falls back to checking by itself | A server is faster (about a minute) and saves battery and data, and one X key serves all phones. It never learns where a user is: filtering by place stays on the phone |
+| Push without Google | The phone holds a request open until there is news | No Firebase account; works because the app has a foreground service anyway |
 | How to run every 5 minutes? | Foreground service, type `specialUse`, woken by an alarm | `dataSync` services are stopped after 6 h/day on Android 15; WorkManager's minimum is 15 min |
 | Doze | App asks for the battery-optimisation exemption | Without it Android stretches the 5 minutes when the phone is idle. The app shows real last-scan time |
 | 100+ sites without 100+ heavy downloads | Direct feeds + Telegram previews + Google News queries of 4 sites each (larger ones silently lose their time limit); full sweep hourly, only new items in between | One grouped request checks many sites; saves data and avoids being blocked |
@@ -43,11 +44,13 @@ Notify once per event, only if live/upcoming, within the chosen radius, and abov
 
 ## 5. Structure
 - `engine/` pure Kotlin: parsers, extraction, merging, ranking. Unit tested on the JVM.
+- `scan/` asking the sources and keeping the results; shared by app and server.
+- `server/` the optional server, see [server/README.md](../server/README.md).
 - `app/` Android: service, alarm, boot receiver, storage, location, notifications, Compose UI (English/Hebrew).
 - `engine/src/main/resources/{feeds,sites,places}.tsv`: catalogues, editable without code changes.
 
 ## 6. Privacy
-Location never leaves the phone. No analytics. The X key is stored in app-private storage and excluded from backup.
+Location and chosen places never leave the phone, also with a server. What is read in notifications is not sent to the server either. No analytics. The X key is stored in app-private storage and excluded from backup.
 
 ## 7. Known limits
 - Place coordinates are approximate (about 1–2 km for some junctions).
@@ -56,5 +59,6 @@ Location never leaves the phone. No analytics. The X key is stored in app-privat
 - About one alert in twenty is wrong and some protests are missed: 84% of the actionable posts in the held-out test set are recognised (EvalTest).
 - Quiet channels and very large feeds are read every second or third check to save data; police and traffic channels every time.
 - X does not document how it marks direct messages in notifications.
+- A server in a data centre may be refused by sites that answer a phone, above all Google News.
 - Sites change or block feeds. The Sources screen shows which worked on the last scan.
 - Some phone makers kill background apps despite the exemption.

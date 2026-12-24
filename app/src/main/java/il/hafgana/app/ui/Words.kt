@@ -76,6 +76,10 @@ internal object Words {
         return when {
             x.startsWith("HTTP 4") -> p("The site refused the request (${x.removePrefix("HTTP ")})", "האתר סירב לבקשה (${x.removePrefix("HTTP ")})")
             x.startsWith("HTTP 5") -> p("The site has a problem (${x.removePrefix("HTTP ")})", "תקלה באתר (${x.removePrefix("HTTP ")})")
+            x == "Wrong access code" -> p("Wrong access code", "קוד גישה שגוי")
+            x == "Server is starting" -> p("The server is still starting", "השרת עדיין עולה")
+            x == "Server has stopped checking" -> p("The server answers but has stopped checking the sources", "השרת עונה, אך הפסיק לבדוק את המקורות")
+            x == "Not a Hafgana Radar server" -> p("There is no Hafgana Radar server at this address", "אין שרת של רדאר הפגנות בכתובת זו")
             x == "No readable posts" -> p("Loaded, but held no readable posts", "נטען, אך ללא פוסטים קריאים")
             x.contains("timeout", true) || x.contains("timed out", true) -> p("No answer in time", "לא התקבלה תשובה בזמן")
             x.contains("resolve host", true) || x.contains("Failed to connect", true) || x.contains("ENETUNREACH") -> p("No connection to the site", "אין חיבור לאתר")

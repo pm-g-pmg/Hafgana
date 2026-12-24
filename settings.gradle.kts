@@ -10,6 +10,6 @@ pluginManagement {
 }
 dependencyResolutionManagement { repositories { mavenCentral(); google() } }
 rootProject.name = "HafganaRadar"
-include(":engine")
-// The engine can be built and tested on a machine without the Android SDK.
+include(":engine", ":scan", ":server")
+// Everything but the app can be built and tested on a machine without the Android SDK.
 if (System.getenv("HAFGANA_ENGINE_ONLY") == null) include(":app")

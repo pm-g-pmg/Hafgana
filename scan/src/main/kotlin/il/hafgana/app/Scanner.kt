@@ -25,14 +25,16 @@ class HttpError(val code: Int, val retryAfter: Long?) : BadAnswer("HTTP $code")
 
 /** Fetches every feed once and folds the result into the store. */
 class Scanner(
-    private val store: Store, cacheDir: File, private val feeds: List<Feed> = Catalog.feeds, private val xBase: String = "https://api.x.com",
+    private val store: ScanStore, cacheDir: File, private val feeds: List<Feed> = Catalog.feeds, private val xBase: String = "https://api.x.com",
     private val online: () -> Boolean = { true }, private val clock: () -> Long = System::currentTimeMillis,
     /** Feeds not finished by then are left for the next scan, first in line, so that slow hosts never cost the results of the others. */
     private val budgetMs: Long = 60_000,
+    /** Longest time for one request; a free server with a tenth of a processor needs more. */
+    private val callSeconds: Long = 25,
 ) {
     private val http = OkHttpClient.Builder().cache(Cache(File(cacheDir, "http"), 20L shl 20))
         .dispatcher(Dispatcher().apply { maxRequests = 16; maxRequestsPerHost = 4 })
-        .connectTimeout(12, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).callTimeout(25, TimeUnit.SECONDS).build()
+        .connectTimeout(callSeconds / 2, TimeUnit.SECONDS).readTimeout(callSeconds * 3 / 5, TimeUnit.SECONDS).callTimeout(callSeconds, TimeUnit.SECONDS).build()
     private val once = Mutex()
     /** Feeds that keep failing are asked less often: 1, 2, 4 … up to 12 scans apart. */
     private val failures = ConcurrentHashMap<String, Int>()
@@ -50,7 +52,7 @@ class Scanner(
         return turn - p.turn in 0 until every
     }
     /** Most posts are in the feed again five minutes later. Reading one costs many patterns, so the result is kept. Only used while [once] is held. */
-    internal val extracted = object : LinkedHashMap<String, List<ProtestEvent>>(256, .75f, true) { override fun removeEldestEntry(e: Map.Entry<String, List<ProtestEvent>>) = size > REMEMBERED }
+    val extracted = object : LinkedHashMap<String, List<ProtestEvent>>(256, .75f, true) { override fun removeEldestEntry(e: Map.Entry<String, List<ProtestEvent>>) = size > REMEMBERED }
     private fun extract(p: Post) = extracted.getOrPut("${p.outlet}|${p.url}|${p.published}|${p.text.length}|${p.text.hashCode()}") { runCatching { Extractor.extract(p) }.getOrDefault(emptyList()) }
 
     companion object {
@@ -81,7 +83,7 @@ class Scanner(
         fun sameSite(a: String, b: String): Boolean { val x = a.toHttpUrlOrNull() ?: return false; val y = b.toHttpUrlOrNull() ?: return false; return site(x.host) == site(y.host) }
 
         /** A feed is not trusted to keep names and texts short or free of characters that turn the writing direction around. */
-        internal fun tame(p: Post): Post = p.copy(outlet = p.outlet.filter { !it.isISOControl() && Character.getType(it) != Character.FORMAT.toInt() }.trim().take(60), text = p.text.take(MAX_TEXT))
+        fun tame(p: Post): Post = p.copy(outlet = p.outlet.filter { !it.isISOControl() && Character.getType(it) != Character.FORMAT.toInt() }.trim().take(60), text = p.text.take(MAX_TEXT))
         private const val MAX_TEXT = 8_000
         private const val REMEMBERED = 4_000
 
@@ -107,18 +109,18 @@ class Scanner(
     /** [offline]: nothing could be reached because the phone had no working connection. */
     data class Result(val fresh: List<ProtestEvent>, val ok: Int, val failed: Int, val offline: Boolean = false)
 
-    /** Null when a scan is already running. */
-    suspend fun scan(force: Boolean = false): Result? {
+    /** Null when a scan is already running. [quick]: only what is read directly, without the searches on Google. */
+    suspend fun scan(force: Boolean = false, quick: Boolean = false): Result? {
         if (!once.tryLock()) return null
         store.scanning.value = true
         try {
-            return withContext(Dispatchers.IO) { run(force) }
+            return withContext(Dispatchers.IO) { run(force, quick) }
         } finally { store.scanning.value = false; once.unlock() }
     }
 
     private class Page(val posts: List<Post>, val cursor: Long? = null)
 
-    private suspend fun run(force: Boolean): Result = coroutineScope {
+    private suspend fun run(force: Boolean, quick: Boolean): Result = coroutineScope {
         val t0 = clock()
         fun ended(ok: Int, failed: Int, online: Boolean) = ScanRecord(t0, ok, failed, online, (clock() - t0).coerceAtLeast(0))
         fun log(s: State, r: ScanRecord) = s.scans.filter { t0 - it.at in 0..24 * ProtestEvent.HOUR } + r
@@ -129,11 +131,11 @@ class Scanner(
         val mem = before.memory
         /** Also true when the clock was set back. */
         fun older(t: Long, ms: Long) = t0 - t !in 0..ms
-        val deep = force || older(mem.lastDeep, ProtestEvent.HOUR)
+        val deep = force || !quick && older(mem.lastDeep, ProtestEvent.HOUR)
         // After a break of an hour or more every search is made at once, instead of one third of them.
-        val everything = force || mem.turn == 0 || older(before.lastScan, ProtestEvent.HOUR)
+        val everything = force || !quick && (mem.turn == 0 || older(before.lastScan, ProtestEvent.HOUR))
         val group = mem.turn % TURNS
-        val due = feeds.filterIndexed { i, f -> everything || (if (f.rotates) i % TURNS == group else deep || !rests(f, mem.turn)) }.sortedBy { mem.read[it.id] ?: 0 }
+        val due = feeds.filterIndexed { i, f -> if (quick && f.kind == Kind.GOOGLE) false else everything || (if (f.rotates) i % TURNS == group else deep || !rests(f, mem.turn)) }.sortedBy { mem.read[it.id] ?: 0 }
         val gate = Semaphore(8)
         val google = Semaphore(4)
         val health = ConcurrentHashMap<String, Health>()
@@ -267,7 +269,7 @@ class Scanner(
     fun ingest(posts: List<Post>, strict: Boolean = false): Boolean {
         val fresh = posts.map(::tame).flatMap { p -> runCatching { Extractor.extract(p) }.getOrDefault(emptyList()) }
             .filter { !strict || Places[it.placeId] != null && (it.date != null || it.liveSeen != null) && it.tense != Tense.PAST }
-        if (fresh.isNotEmpty()) store.update { it.copy(events = Merger.merge(it.events, fresh, Instant.ofEpochMilli(clock()))) }
+        if (fresh.isNotEmpty()) Instant.ofEpochMilli(clock()).let { now -> store.update { it.copy(events = Merger.merge(it.events, fresh, now), own = Merger.merge(it.own, fresh, now)) } }
         return fresh.isNotEmpty()
     }
 
@@ -298,34 +300,65 @@ class Scanner(
 
     private class XPage(val posts: List<Post>, val since: String? = null)
 
-    /** X bills per returned post, so only posts newer than the last one are asked for, up to the daily cap. */
+    /**
+     * X bills per returned post, not per search, so only posts newer than the last one are asked for, and only those that say where or when.
+     * Names of the authors would be billed as well and are not asked for. Half of the day's budget is kept for the evening.
+     */
     private suspend fun x(now: Instant, health: MutableMap<String, Health>): XPage {
-        val s = store.settings.value
+        val c = store.x
         val at = now.toEpochMilli()
-        if (s.xToken.isBlank()) { store.update { it.copy(health = it.health - "x") }; return XPage(emptyList()) }
-        val day = now.atZone(ISRAEL).toLocalDate().toString()
+        if (c.token.isBlank()) { if ("x" in store.state.value.health) store.update { it.copy(health = it.health - "x") }; return XPage(emptyList()) }
+        val local = now.atZone(ISRAEL); val day = local.toLocalDate().toString()
         val st = store.state.value
-        val used = if (st.xDay == day) st.xCount else 0
-        val left = s.xDailyCap - used
-        if (left < 10) { health["x"] = Health(true, 0, "Daily limit of ${s.xDailyCap} posts reached", at); return XPage(emptyList()) }
+        var used = if (st.xDay == day) st.xCount else 0
+        val allowed = XQuery.allowed(c.dailyCap, local.hour)
+        // X returns ten posts at least.
+        if (allowed - used < 10) {
+            health["x"] = Health(true, 0, if (allowed < c.dailyCap) "Saving the rest of today's posts for the evening" else "Daily limit of ${c.dailyCap} posts reached", at); return XPage(emptyList())
+        }
+        val all = mutableListOf<Post>()
+        fun page() = XPage(all.distinctBy { it.url }, all.map { it.url.substringAfterLast('/') }.maxWithOrNull(compareBy<String> { it.length }.thenBy { it }))
         return try {
-            val url = "$xBase/2/tweets/search/recent".toHttpUrl().newBuilder()
-                .addQueryParameter("query", "(הפגנה OR מפגינים OR \"משמרת מחאה\" OR \"חסימת כביש\" OR \"חוסמים את כביש\") lang:he -is:retweet -is:reply")
-                .addQueryParameter("max_results", minOf(left, 25).toString()).addQueryParameter("tweet.fields", "created_at,note_tweet")
-                .addQueryParameter("expansions", "author_id")
-                .apply { if (st.xSince != null && st.lastScan > at - 6 * 24 * ProtestEvent.HOUR) addQueryParameter("since_id", st.xSince) else addQueryParameter("start_time", now.minusSeconds(3 * 3600).truncatedTo(java.time.temporal.ChronoUnit.SECONDS).toString()) }
-                .build().toString()
-            val list = Parsers.x(get(url, s.xToken))
-            // What was paid for is counted at once; the mark of the newest post is saved later, with the events.
-            store.update { it.copy(xDay = day, xCount = used + list.size) }
-            health["x"] = Health(true, list.size, null, at)
-            XPage(list, list.map { it.url.substringAfterLast('/') }.maxWithOrNull(compareBy<String> { it.length }.thenBy { it }))
+            for (q in XQuery.all(c.accounts)) {
+                if (allowed - used < 10) break
+                val url = "$xBase/2/tweets/search/recent".toHttpUrl().newBuilder().addQueryParameter("query", q)
+                    .addQueryParameter("max_results", minOf(allowed - used, 50).toString()).addQueryParameter("tweet.fields", "created_at,note_tweet")
+                    .apply { if (st.xSince != null && st.lastScan > at - 6 * 24 * ProtestEvent.HOUR) addQueryParameter("since_id", st.xSince) else addQueryParameter("start_time", now.minusSeconds(3600).truncatedTo(java.time.temporal.ChronoUnit.SECONDS).toString()) }
+                    .build().toString()
+                val list = Parsers.x(get(url, c.token))
+                // What was paid for is counted at once; the mark of the newest post is saved later, with the events.
+                used += list.size; val n = used; if (list.isNotEmpty()) store.update { it.copy(xDay = day, xCount = n) }
+                all += list
+            }
+            health["x"] = Health(true, all.size, null, at)
+            page()
         } catch (e: CancellationException) { throw e } catch (e: Exception) {
             // X refuses a mark older than a week, for example when the key was away for some time; without it the next check starts afresh.
             if (e is HttpError && e.code == 400 && st.xSince != null) store.update { it.copy(xSince = null) }
             if (e is HttpError) health["x"] = Health(false, 0, when (e.code) { 401 -> "X rejected the key"; 402 -> "No X credit left"; 429 -> "X rate limit"; else -> e.message ?: "Error" }, at)
             else health["x"] = Health(false, 0, e.message ?: "Error", at)
-            XPage(emptyList())
+            // Posts of an earlier query are paid for and kept, but without a mark, so that the failed query misses nothing.
+            XPage(all.distinctBy { it.url })
         }
     }
+}
+
+object XQuery {
+    private const val PROTEST = "(הפגנה OR הפגנות OR מפגינים OR מוחים OR חוסמים OR \"משמרת מחאה\" OR \"חסימת כביש\" OR \"עצרת מחאה\")"
+    private const val WHERE_OR_WHEN = "(עכשיו OR כעת OR היום OR הערב OR הלילה OR מחר OR בשעה OR צומת OR בצומת OR כביש OR מחלף OR כיכר OR רחוב OR חסום OR חסומה OR נחסם)"
+    /** X accepts no longer query. */
+    const val MAX = 512
+
+    fun all(accounts: List<String>): List<String> {
+        val names = accounts.map { it.trim().removePrefix("@") }.filter { it.matches(Regex("[A-Za-z0-9_]{1,15}")) }.distinct()
+        val out = mutableListOf("$PROTEST $WHERE_OR_WHEN lang:he -is:retweet -is:reply")
+        var group = emptyList<String>()
+        fun query(g: List<String>) = "(" + g.joinToString(" OR ") { "from:$it" } + ") $PROTEST -is:retweet"
+        for (n in names) { if (query(group + n).length > MAX) { out += query(group); group = emptyList() }; group = group + n }
+        if (group.isNotEmpty()) out += query(group)
+        return out
+    }
+
+    /** Most protests are in the evening; a busy morning must not use up the day. */
+    fun allowed(cap: Int, hour: Int) = if (hour < 16) maxOf(cap / 2, minOf(cap, 10)) else cap
 }
