@@ -20,8 +20,10 @@ object Articles {
 
     fun paragraphs(html: String): List<String> {
         val d = Jsoup.parse(html)
-        d.select("script,style,nav,header,footer,aside,form,button").remove()
-        return d.select("p").asSequence().map { Text.normalize(it.wholeText().replace(Regex("\\s+"), " ")) }.filter { it.length in 40..2500 }.distinct().take(60).toList()
+        d.select("script,style,nav,header,footer,aside,button").remove()
+        return d.select("p, article div").asSequence()
+            // Some sites (Ice) put the text straight into a <div>.
+            .filter { it.tagName() == "p" || it.ownText().length >= 200 }.map { Text.normalize(it.wholeText().replace(Regex("\\s+"), " ")) }.filter { it.length in 40..12_000 }.distinct().take(60).toList()
     }
 
     /** Junction names as they appear inside a list, without the word "junction". */

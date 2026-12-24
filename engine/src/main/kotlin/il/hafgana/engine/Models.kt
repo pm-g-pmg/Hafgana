@@ -123,7 +123,7 @@ data class ProtestEvent(
 
     companion object {
         const val HOUR = 3_600_000L
-        private val sameNewsroom = mapOf("ynetnews" to "ynet", "N12 reporters" to "mako N12", "Haaretz English" to "Haaretz", "Israel National News" to "Arutz Sheva", "103FM" to "Maariv", "Kaplan protest updates" to "Kaplan Force")
+        private val sameNewsroom = mapOf("ynetnews" to "ynet", "N12 reporters" to "mako N12", "Haaretz English" to "Haaretz", "Israel National News" to "Arutz Sheva", "103FM" to "Maariv", "Kaplan protest updates" to "Kaplan Force", "אם תרצו" to "Im Tirtzu")
         private fun copied(a: Set<String>, b: Set<String>): Boolean = minOf(a.size, b.size) >= 9 && a.count { it in b } >= 0.8 * minOf(a.size, b.size)
         /** A site and its own channel are one voice, not two confirmations. */
         fun newsroom(outlet: String) = outlet.removeSuffix(" Telegram").let { sameNewsroom[it] ?: it }

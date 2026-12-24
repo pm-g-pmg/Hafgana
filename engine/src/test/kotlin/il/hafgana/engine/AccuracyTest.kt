@@ -100,6 +100,18 @@ class AccuracyTest {
         val then = Merger.merge(first, read("הפגנה נגד הממשלה היום בשעה 19:00 בצומת קפלן", morning, "https://x/2"), morning).single()
         assertEquals("2026-12-24", then.date); assertEquals(first[0].id, then.id); assertEquals(Status.UPCOMING, then.status(morning))
     }
+    @Test fun arabicPlacesAndChristmasParade() {
+        assertEquals(listOf("paris_sq"), ex("مظاهرة الليلة الساعة 20:00 في ساحة باريس في القدس ضد الحكومة").map { it.placeId })
+        assertTrue(ex("إغلاق شوارع اليوم في الناصرة بسبب مسيرة عيد الميلاد الساعة 15:00").isEmpty())
+        assertTrue(ex("כבישים ייחסמו היום בנצרת לרגל תהלוכת חג המולד בשעה 15:00").isEmpty())
+        assertEquals("umm_al_fahm", ex("مظاهرة اليوم الساعة 17:00 في أم الفحم ضد الجريمة").single().placeId)
+    }
+    @Test fun articleTextOutsideParagraphs() {
+        val body = "מחר (חמישי) מתוכננות הפגנות נגד הממשלה בצומת כרכור, בצומת רעננה ובצומת פולג. " + "המארגנים קוראים לציבור להגיע בזמן ולשמור על החוק ועל הסדר. ".repeat(4)
+        val p = Post("Ice", Category.NEWS, "https://x/9", "אלו הכבישים שעשויים להיחסם מחר בעקבות הפגנות", Instant.parse("2026-12-23T12:00:00Z"))
+        val e = Articles.extract(p, "<form><article><div class=text>$body</div></article></form>")
+        assertEquals(setOf("karkur", "raanana_j", "poleg"), e.map { it.placeId }.toSet()); assertTrue(e.all { it.time == null }, "no hour is made up")
+    }
     @Test fun daysAndRanges() {
         val wed = LocalDate.of(2026, 12, 23)
         assertEquals(LocalDate.of(2026, 12, 26), Extractor.date("ההפגנה במוצ\"ש", wed))

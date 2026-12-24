@@ -37,12 +37,26 @@ class Scanner(
     /** Feeds that keep failing are asked less often: 1, 2, 4 … up to 12 scans apart. */
     private val failures = ConcurrentHashMap<String, Int>()
     private val skip = ConcurrentHashMap<String, Int>()
+    /** What a direct feed held when last read, how often in a row that was nothing new, its size, and at which scan. */
+    private class Pace(val mark: Any, val same: Int, val size: Int, val turn: Int)
+    private val pace = ConcurrentHashMap<String, Pace>()
+    /** The scan in which the newest page of a channel was last read whole. */
+    private val whole = ConcurrentHashMap<String, Int>()
+    /** To save data, channels where nothing happens and very large feeds are read every second or third scan; police and traffic always. */
+    private fun rests(f: Feed, turn: Int): Boolean {
+        if (f.kind == Kind.GOOGLE || f.category == Category.POLICE || f.category == Category.TRAFFIC) return false
+        val p = pace[f.id] ?: return false
+        val every = if (p.size > LARGE || p.same >= 8) 3 else if (p.same >= 3) 2 else 1
+        return turn - p.turn in 0 until every
+    }
     /** Most posts are in the feed again five minutes later. Reading one costs many patterns, so the result is kept. Only used while [once] is held. */
     internal val extracted = object : LinkedHashMap<String, List<ProtestEvent>>(256, .75f, true) { override fun removeEldestEntry(e: Map.Entry<String, List<ProtestEvent>>) = size > REMEMBERED }
     private fun extract(p: Post) = extracted.getOrPut("${p.outlet}|${p.url}|${p.published}|${p.text.length}|${p.text.hashCode()}") { runCatching { Extractor.extract(p) }.getOrDefault(emptyList()) }
 
     companion object {
         const val TURNS = 3
+        /** Characters; the largest feed is some 55 KB compressed. */
+        private const val LARGE = 120_000
         const val MAX_BYTES = 5_000_000
         private const val MINUTE = 60_000L
         /** A Telegram preview page holds up to 20 posts; fewer than this means that there are no more. */
@@ -119,7 +133,7 @@ class Scanner(
         // After a break of an hour or more every search is made at once, instead of one third of them.
         val everything = force || mem.turn == 0 || older(before.lastScan, ProtestEvent.HOUR)
         val group = mem.turn % TURNS
-        val due = feeds.filterIndexed { i, f -> everything || !f.rotates || i % TURNS == group }.sortedBy { mem.read[it.id] ?: 0 }
+        val due = feeds.filterIndexed { i, f -> everything || (if (f.rotates) i % TURNS == group else deep || !rests(f, mem.turn)) }.sortedBy { mem.read[it.id] ?: 0 }
         val gate = Semaphore(8)
         val google = Semaphore(4)
         val health = ConcurrentHashMap<String, Health>()
@@ -141,12 +155,18 @@ class Scanner(
                         try {
                             val last = mem.cursors[f.id]
                             // Every third scan rereads the newest page of a channel, to notice edited and cancelled posts.
-                            val full = deep || last == null || before.health[f.id]?.ok == false || (n + mem.turn) % TURNS == 0
+                            val full = deep || last == null || before.health[f.id]?.ok == false || (whole[f.id]?.let { mem.turn - it !in 0 until TURNS } ?: ((n + mem.turn) % TURNS == 0))
+                            var size = 0
                             val page = when (f.kind) {
                                 Kind.TELEGRAM -> telegram(f, last, full, now)
                                 // A search missed for hours must look back further than the usual three.
                                 Kind.GOOGLE -> Page(Parsers.parse(get(f.url(deep || older(mem.read[f.id] ?: 0, 2 * ProtestEvent.HOUR), null)), f))
-                                else -> Page(Parsers.parse(get(f.url), f))
+                                else -> { val body = get(f.url); size = body.length; Page(Parsers.parse(body, f)) }
+                            }
+                            if (full && f.kind == Kind.TELEGRAM) whole[f.id] = mem.turn
+                            if (f.kind != Kind.GOOGLE) {
+                                val mark: Any = page.cursor ?: last ?: page.posts.map { it.url }.toSet(); val p = pace[f.id]
+                                pace[f.id] = Pace(mark, if (p?.mark == mark) p.same + 1 else 0, size, mem.turn)
                             }
                             page.cursor?.let { cursors[f.id] = it }
                             failures.remove(f.id); skip.remove(f.id)

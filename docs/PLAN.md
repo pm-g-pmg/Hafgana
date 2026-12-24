@@ -52,6 +52,9 @@ Location never leaves the phone. No analytics. The X key is stored in app-privat
 ## 7. Known limits
 - Place coordinates are approximate (about 1–2 km for some junctions).
 - 0404, BeHadrei Haredim and Israel Hayom refuse automated reading; they are covered through Google News headlines only.
-- Only publicly posted events can be found; closed WhatsApp groups cannot.
+- Found are public posts, plus, if switched on, what the phone itself is notified of (X, Telegram groups and channels, WhatsApp groups). One-to-one chats are not read.
+- About one alert in twenty is wrong and some protests are missed: 84% of the actionable posts in the held-out test set are recognised (EvalTest).
+- Quiet channels and very large feeds are read every second or third check to save data; police and traffic channels every time.
+- X does not document how it marks direct messages in notifications.
 - Sites change or block feeds. The Sources screen shows which worked on the last scan.
 - Some phone makers kill background apps despite the exemption.

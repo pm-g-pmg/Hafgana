@@ -52,7 +52,7 @@ fun SourcesScreen(st: State, s: Settings, now: Instant, settings: () -> Unit) {
                         Text(lastCheck(st.lastScan, now, he), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                Text(t("Every check searches all outlets through Google News and reads Telegram channels and some sites directly. The sites are also searched in small groups, each about every ${3 * s.intervalMin} minutes.", "בכל בדיקה נסרקים כל כלי התקשורת דרך Google News, וערוצי טלגרם וחלק מהאתרים ישירות. האתרים נסרקים גם בקבוצות קטנות, כל קבוצה בערך כל ${3 * s.intervalMin} דקות."),
+                Text(t("Every check searches all outlets through Google News and reads Telegram channels and some sites directly; quiet channels a little less often, to save data. The sites are also searched in small groups, each about every ${3 * s.intervalMin} minutes.", "בכל בדיקה נסרקים כל כלי התקשורת דרך Google News, וערוצי טלגרם וחלק מהאתרים ישירות; ערוצים שקטים מעט פחות, כדי לחסוך בנתונים. האתרים נסרקים גם בקבוצות קטנות, כל קבוצה בערך כל ${3 * s.intervalMin} דקות."),
                     Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

@@ -76,7 +76,7 @@ class ScannerTest {
         channel[50] = "ההפגנה מחר בשעה 19:00 בצומת קפלן בוטלה"; repeat(3) { run(s) }
         store.state.value.events.single().let { assertTrue(it.cancelled); assertEquals("same event", id, it.id) }
         // Channel recreated: numbers start again.
-        channel.clear(); chatter(1L..5); channel[6] = "מחר בשעה 19:00 הפגנה נגד הממשלה בצומת כרכור"; repeat(3) { run(s) }
+        channel.clear(); chatter(1L..5); channel[6] = "מחר בשעה 19:00 הפגנה נגד הממשלה בצומת כרכור"; repeat(5) { run(s) } // a quiet channel is read whole again within five scans
         assertEquals(6L, store.state.value.memory.cursors["ch"]); assertTrue("karkur" in places())
     }
 
@@ -105,7 +105,8 @@ class ScannerTest {
     }
 
     @Test fun failingSourcesAreAskedLessOften() {
-        answer = { r -> if (r.path == "/bad") MockResponse().setResponseCode(500) else ok(feed(plan)) }; val s = scanner(rss("bad"), rss("good"))
+        var n = 0
+        answer = { r -> if (r.path == "/bad") MockResponse().setResponseCode(500) else ok(feed(plan, "news ${n++}")) }; val s = scanner(rss("bad"), rss("good"))
         repeat(8) { run(s) }; assertEquals(8, asked.count { it == "/good" }); assertEquals(4, asked.count { it == "/bad" })
     }
 
@@ -190,5 +191,13 @@ class ScannerTest {
         val spot = Places["kaplan"]!!; val o = e("o", "kaplan", "https://t.me/ch/1", "old"); val n = e("n", spot.cityId!!, "https://t.me/ch/1", "new").copy(cancelled = true)
         val r = Scanner.revise(listOf(o), listOf(n)).single(); assertTrue(r.cancelled); assertEquals("o", r.id); assertEquals("the exact place stays", "kaplan", r.placeId)
         assertEquals("another place in the same post is not this event", listOf(o), Scanner.revise(listOf(o), listOf(n.copy(placeId = "haifa"))))
+    }
+
+    @Test fun quietChannelsAreAskedLessOftenButNeverForgotten() {
+        answer = ::page; chatter(1L..5); val police = tg().copy(id = "p", category = Category.POLICE, url = server.url("/s/pol").toString())
+        val s = scanner(tg(), police); repeat(8) { run(s) }; asked.clear(); repeat(6) { run(s) }
+        assertEquals(6, asked.count { it.startsWith("/s/pol") }); assertTrue("$asked", asked.count { it.startsWith("/s/ch") } in 2..3)
+        channel[6] = plan; repeat(3) { run(s) }; assertEquals("noticed within three scans", setOf("kaplan"), places())
+        asked.clear(); run(s, force = true); assertEquals(1, asked.count { it.startsWith("/s/ch") })
     }
 }
