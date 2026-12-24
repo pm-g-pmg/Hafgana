@@ -38,6 +38,9 @@ fun Main(store: Store, opened: MutableState<String?>) {
     var tab by rememberSaveable { mutableStateOf(Tab.EVENTS) }
     var filters by rememberSaveable(stateSaver = Filters.Saver) { mutableStateOf(Filters()) }
     val now by produceState(Instant.now(), state.events) { while (true) { value = Instant.now(); delay(30_000) } }
+    val c = LocalContext.current
+    // The home-screen widget follows the language and the places chosen here.
+    LaunchedEffect(s.hebrew, s.homeCity, s.useGps, s.watched, s.radiusKm) { Widget.update(c) }
     val event = state.events.firstOrNull { it.id == opened.value }
     val online = rememberOnline()
     val list = rememberLazyListState(); val saved = rememberSaveableStateHolder()
@@ -115,8 +118,8 @@ fun RefreshButton(store: Store) {
 
 @Composable
 private fun rememberOnline(): Boolean {
-    val cm = LocalContext.current.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-    var on by remember { mutableStateOf(cm.activeNetwork != null) }
+    val c = LocalContext.current; val cm = c.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    var on by remember { mutableStateOf(Net.online(c)) }
     DisposableEffect(cm) {
         val watch = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(n: Network) { on = true }

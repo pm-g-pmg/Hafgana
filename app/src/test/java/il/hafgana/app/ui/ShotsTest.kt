@@ -25,11 +25,18 @@ class ShotsTest {
     private val store get() = Store.get(rule.activity)
     private val opened = mutableStateOf<String?>(null)
 
-    @Before fun reset() { store.edit { Settings(homeCity = "bnei_brak", onboarded = true) }; store.update { State() }; store.scanning.value = false; opened.value = null }
+    @Before fun reset() { store.edit { Settings(homeCity = "bnei_brak", onboarded = true) }; store.update { State() }; store.scanning.value = false; opened.value = null; connect(true) }
+
+    private fun connect(on: Boolean) {
+        val cm = rule.activity.getSystemService(ConnectivityManager::class.java)
+        val caps = org.robolectric.shadows.ShadowNetworkCapabilities.newInstance(); if (on) shadowOf(caps).addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        shadowOf(cm).setNetworkCapabilities(cm.activeNetwork, caps)
+    }
 
     private fun show(events: List<ProtestEvent>, font: Float = 1f) {
         val health = Catalog.feeds.mapIndexed { i, f -> f.id to if (i % 9 == 4) Health(false, 0, if (i % 2 == 0) "HTTP 403" else "timeout", Sample.now.toEpochMilli()) else Health(true, 3 + i % 20, null, Sample.now.toEpochMilli()) }.toMap()
-        store.update { State(events = events, lastScan = System.currentTimeMillis() - 130_000, health = health) }
+        store.update { State(events = events, lastScan = System.currentTimeMillis() - 130_000, health = health,
+            scans = (1..200).filter { it !in 60..68 }.map { ScanRecord(Sample.now.toEpochMilli() - it * 5 * 60_000L, if (it == 30) 0 else 60, 3, it != 30) }) }
         start(font)
     }
     private fun start(font: Float = 1f) = rule.setContent {
@@ -40,7 +47,7 @@ class ShotsTest {
     private fun down(text: String) = rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(text, substring = true))
 
     private fun tour(suffix: String, he: Boolean, font: Float = 1f) {
-        store.edit { it.copy(hebrew = he, watched = listOf("haifa", "jerusalem"), quietFrom = 23, quietTo = 7, mutedReasons = setOf(Reason.LABOUR), xNotifications = true) }
+        store.edit { it.copy(hebrew = he, watched = listOf("haifa", "jerusalem"), quietFrom = 23, quietTo = 7, mutedReasons = setOf(Reason.LABOUR), xNotifications = true, tgNotifications = true) }
         show(Sample.several, font); shot("events_$suffix")
         rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToIndex(9); shot("events_more_$suffix")
         opened.value = Sample.geha.id; shot("detail_live_$suffix"); down(if (he) "דיווחים (" else "Reports ("); shot("detail_reports_$suffix")
@@ -50,6 +57,7 @@ class ShotsTest {
         tab(if (he) "הגדרות" else "Settings"); shot("settings_1_$suffix")
         rule.onNodeWithText(if (he) "אמינות מינימלית" else "Minimum reliability").performScrollTo(); shot("settings_2_$suffix")
         rule.onNodeWithText(if (he) "באיזו תדירות" else "How often").performScrollTo(); shot("settings_3_$suffix")
+        rule.onNodeWithText(if (he) "קרא התראות של X" else "Read X notifications").performScrollTo(); shot("settings_running_$suffix")
         rule.onNodeWithText(if (he) "מתקדם: מפתח X בתשלום" else "Advanced: paid X key").performScrollTo().performClick(); rule.waitForIdle()
         rule.onNodeWithText(if (he) "אודות" else "About").performScrollTo(); shot("settings_4_$suffix")
         store.edit { it.copy(onboarded = false) }; shot("onboarding_$suffix")
@@ -81,6 +89,23 @@ class ShotsTest {
         rule.onNodeWithText("Horev Center, Haifa").assertIsDisplayed(); shot("map_card")
     }
 
+    @Test fun settingsReachTheStore() {
+        store.edit { it.copy(homeCity = null) }; show(Sample.several); tab("Settings")
+        fun press(text: String) = rule.onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
+        press("50 km"); press("Confirmed only"); press("Hostages"); press("Quiet on Shabbat and holidays"); press("Quiet hours every day"); press("Every 15 min"); press("Read Telegram notifications"); press("Read WhatsApp notifications")
+        press("Home city"); rule.onNodeWithContentDescription("Search city").performTextInput("חיפה"); rule.onNode(hasText("Haifa") and hasClickAction()).performClick(); rule.waitForIdle()
+        press("Add a place"); rule.onNode(hasText("Afula") and hasClickAction()).performClick(); rule.onNode(hasText("Acre") and hasClickAction()).performClick(); rule.onNodeWithText("Done").performClick(); rule.waitForIdle()
+        val s = store.settings.value
+        Assert.assertEquals(Settings(onboarded = true, homeCity = "haifa", radiusKm = 50, minConfidence = Confidence.HIGH, mutedReasons = setOf(Reason.HOSTAGES), shabbatQuiet = true, quietFrom = 23, quietTo = 7, intervalMin = 15, tgNotifications = true, waNotifications = true, watched = listOf("afula", "acre")), s)
+        rule.onNodeWithContentDescription("Remove Acre").performScrollTo().performClick(); Assert.assertEquals(listOf("afula"), store.settings.value.watched)
+    }
+
+    @Test fun onlyWebSourcesCanBeOpened() {
+        val e = Sample.event("haifa", liveMin = 3, sources = listOf(Sample.report("WhatsApp group", 3, Category.LOCAL).copy(url = "notification:whatsapp/1"), Sample.report("ynet", 9)))
+        show(listOf(e)); opened.value = e.id; down("WhatsApp group")
+        rule.onNode(hasText("WhatsApp group")).assertHasNoClickAction(); down("ynet"); rule.onNode(hasText("ynet") and hasClickAction()).assertIsDisplayed(); shot("detail_notification_source")
+    }
+
     @Test fun filterSheet() {
         show(Sample.many); rule.onNodeWithContentDescription("Filters").performClick(); rule.waitForIdle(); shot("filters")
         rule.onNode(hasText("March") and hasClickAction()).performClick(); rule.onNode(hasText("Vigil") and hasClickAction()).performClick(); shot("filters_on")
@@ -98,8 +123,7 @@ class ShotsTest {
     @Test fun emptyNothingFound() { show(emptyList()); rule.onNodeWithText("No demonstrations known right now").assertIsDisplayed(); shot("empty_none"); tab("Map"); shot("empty_map") }
     @Test fun emptyUnreachable() { store.update { State(health = mapOf("a1" to Health(false, 0, "HTTP 503", 1))) }; start(); rule.onNodeWithText("No source could be reached").assertIsDisplayed(); shot("empty_unreachable") }
     @Test fun offline() {
-        shadowOf(rule.activity.getSystemService(ConnectivityManager::class.java)).setActiveNetworkInfo(null)
-        start(); rule.onNodeWithText("No internet connection").assertIsDisplayed(); shot("empty_offline")
+        connect(false); start(); rule.onNodeWithText("No internet connection").assertIsDisplayed(); shot("empty_offline")
         store.update { State(events = Sample.several, lastScan = System.currentTimeMillis() - 5_000_000) }; rule.waitForIdle(); shot("offline_with_events")
     }
     @Test fun noHomeAndNotChecking() { store.edit { it.copy(homeCity = null, monitoring = false) }; show(Sample.several); rule.onNodeWithText("Automatic checking is off").assertIsDisplayed(); shot("notices") }

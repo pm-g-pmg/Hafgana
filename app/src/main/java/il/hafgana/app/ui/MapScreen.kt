@@ -15,6 +15,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -39,7 +41,7 @@ import kotlin.math.roundToInt
 private val PIN = Rect(-15f, -40f, 15f, 2f)
 private val BUBBLE = Rect(-26f, -26f, 26f, 26f)
 /** Room for the legend above, the buttons at the right and the note below. */
-private fun margins(px: Float) = Rect(36 * px, 150 * px, 76 * px, 44 * px)
+private fun margins(px: Float) = Rect(36 * px, 196 * px, 76 * px, 84 * px)
 
 /** Most urgent status of several events at one spot. */
 private fun top(l: List<ProtestEvent>, now: Instant) = l.minOf { it.status(now) }
@@ -48,6 +50,7 @@ private fun top(l: List<ProtestEvent>, now: Instant) = l.minOf { it.status(now) 
 fun MapScreen(store: Store, st: State, s: Settings, now: Instant, filters: Filters, setFilters: (Filters) -> Unit, open: (String) -> Unit) {
     val he = LocalHe.current; val radius = s.radiusKm ?: 25; val p = LocalPalette.current; val px = LocalDensity.current.density; val scope = rememberCoroutineScope()
     val here = remember(s.homeCity, s.useGps, st.gpsLat, st.gpsLon) { Store.here(s, st) }
+    val anchors = remember(here, s.watched) { Alerts.anchors(s, st) }
     val events = remember(st.events, filters, here, radius, now, s.sort) { Ranker.sort(st.events.filter { (filters.ended || it.status(now) < Status.ENDED) && filters.matches(it, here, radius) }, Sort.SMART, here, now) }
     val spots = remember(events) { MapMath.spots(events) { it.placeId } }
     val loose = remember(events) { events.filter { Places[it.placeId] == null } }
@@ -72,8 +75,10 @@ fun MapScreen(store: Store, st: State, s: Settings, now: Instant, filters: Filte
             val clusters = remember(spots, step) { MapMath.cluster(spots, 46 * px / step) }
 
             val says = t("Map of ${Words.places(spots.size, false)} with events. Swipe through the pins, or use the Events tab for a list.", "מפה של ${Words.places(spots.size, true)} עם אירועים. אפשר לעבור בין הסיכות, או להשתמש ברשימה בלשונית אירועים.")
-            BaseMap(cam, Modifier.fillMaxSize().semantics { contentDescription = says }.mapGestures(cam, scope) { chosen = emptyList() }, pins = remember(clusters) { clusters.map { Obstacle(it.x, it.y, if (it.spots.size == 1) PIN else BUBBLE) } }) {
-                here?.let { drawHere(cam, p, it.lat, it.lon, s.radiusKm.takeIf { s.alerts }) }
+            val covers = remember { mutableStateMapOf<Int, Rect>() }
+            fun Modifier.covering(id: Int) = onPlaced { covers[id] = it.boundsInParent() }
+            BaseMap(cam, Modifier.fillMaxSize().semantics { contentDescription = says }.mapGestures(cam, scope) { chosen = emptyList() }, pins = remember(clusters) { clusters.map { Obstacle(it.x, it.y, if (it.spots.size == 1) PIN else BUBBLE) } }, covers = covers.values) {
+                anchors.forEach { drawHere(cam, p, it.lat, it.lon, s.radiusKm.takeIf { s.alerts }) }
             }
             // In a box of their own, so that their stacking order never lifts them above the cards.
             Box(Modifier.fillMaxSize()) { for (c in clusters) key(c.id) {
@@ -96,15 +101,15 @@ fun MapScreen(store: Store, st: State, s: Settings, now: Instant, filters: Filte
             } }
 
             CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                Column(Modifier.align(Alignment.TopStart).padding(12.dp).padding(end = 64.dp), Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.align(Alignment.TopStart).padding(12.dp).absolutePadding(right = 64.dp).covering(0), Arrangement.spacedBy(8.dp)) {
                     Legend(events, now)
                     if (loose.isNotEmpty()) Surface({ chosen = loose.map { it.id } }, shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainerLowest, shadowElevation = 2.dp, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                        Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                        Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                             Glyph(R.drawable.ic_place, null, 18.dp); Text(t("${loose.size} not on the map: no exact place", "${loose.size} לא על המפה: ללא מקום מדויק"), style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }
-                Box(Modifier.align(Alignment.TopEnd).padding(12.dp)) { Surface(shape = MaterialTheme.shapes.medium, shadowElevation = 2.dp, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) { FilterButton(filters.count, MaterialTheme.colorScheme.surfaceContainerLowest) { sheet = true } } }
+                Box(Modifier.align(Alignment.TopEnd).padding(12.dp).covering(1)) { Surface(shape = MaterialTheme.shapes.medium, shadowElevation = 2.dp, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) { FilterButton(filters.count, MaterialTheme.colorScheme.surfaceContainerLowest) { sheet = true } } }
                 if (events.isEmpty()) Surface(Modifier.align(Alignment.Center).padding(32.dp), MaterialTheme.shapes.large, MaterialTheme.colorScheme.surfaceContainerLowest, shadowElevation = 3.dp) {
                     Column(Modifier.padding(20.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
                         Text(if (filters.count > 0) t("Nothing matches your filters", "אין אירועים שמתאימים לסינון") else t("Nothing to show on the map yet", "אין עדיין מה להציג על המפה"), style = MaterialTheme.typography.titleSmall)
@@ -112,8 +117,9 @@ fun MapScreen(store: Store, st: State, s: Settings, now: Instant, filters: Filte
                     }
                 }
                 if (selected.isEmpty()) {
-                    Controls(cam, scope, here, spots, Modifier.align(Alignment.BottomEnd).padding(12.dp))
-                    Text(t("Simplified map. Positions are approximate.", "מפה מפושטת. המיקומים משוערים."), Modifier.align(Alignment.BottomStart).padding(12.dp).widthIn(max = 220.dp).clip(MaterialTheme.shapes.extraSmall).background(p.land.copy(alpha = .92f)).padding(horizontal = 6.dp, vertical = 2.dp), p.mapInk, style = MaterialTheme.typography.labelSmall)
+                    DisposableEffect(Unit) { onDispose { covers -= setOf(2, 3) } }
+                    Controls(cam, scope, here, spots, Modifier.align(Alignment.BottomEnd).padding(12.dp).covering(2))
+                    Text(t("Simplified map. Positions are approximate.", "מפה מפושטת. המיקומים משוערים."), Modifier.align(Alignment.BottomStart).padding(12.dp).covering(3).widthIn(max = 220.dp).clip(MaterialTheme.shapes.extraSmall).background(p.land.copy(alpha = .92f)).padding(horizontal = 6.dp, vertical = 2.dp), p.mapInk, style = MaterialTheme.typography.labelSmall)
                 }
                 AnimatedVisibility(selected.isNotEmpty(), Modifier.align(Alignment.BottomCenter).widthIn(max = 640.dp), enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
                     Picked(selected, now, here, this@BoxWithConstraints.maxHeight * .5f, { chosen = emptyList() }, open)

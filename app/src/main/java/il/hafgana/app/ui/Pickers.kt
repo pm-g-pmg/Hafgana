@@ -86,7 +86,7 @@ fun GpsRow(store: Store) {
 @Composable
 fun BatteryRow() {
     val c = LocalContext.current; var tick by remember { mutableIntStateOf(0) }
-    val exempt = remember(tick) { c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName) }
+    val exempt = remember(tick, rememberReturns()) { c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { tick++ }
     if (exempt) Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Glyph(R.drawable.ic_status_ended, null, 22.dp, LocalPalette.current.good.ink); Text(t("Allowed to run in the background", "מורשה לפעול ברקע"), style = MaterialTheme.typography.bodyLarge)

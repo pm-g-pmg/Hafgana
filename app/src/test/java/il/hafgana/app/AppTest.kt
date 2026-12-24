@@ -103,12 +103,12 @@ class AppTest {
         // Named in the summary as the nearest live event, and again on its own card.
         rule.onNode(hasText("Nearest live event") and hasText("Geha interchange (Rd 4)", substring = true)).assertIsDisplayed()
         rule.onNode(hasText("Geha interchange (Rd 4)")).assertIsDisplayed()
-        shot("events_en")
+        shot("flow_events_en")
         rule.onNode(hasText("Geha interchange (Rd 4)")).performClick(); assertEquals(geha, opened.value)
-        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Declared illegal by police")); rule.onNodeWithText("Declared illegal by police").assertIsDisplayed(); shot("detail_en")
-        opened.value = null; store.edit { it.copy(hebrew = true) }; shot("events_he")
-        rule.onNodeWithText("מקורות").performClick(); shot("sources_he"); store.edit { it.copy(hebrew = false) }
-        rule.onNodeWithText("Settings").performClick(); rule.onNodeWithText("Read X notifications").performScrollTo(); shot("settings_en")
-        store.edit { it.copy(onboarded = false) }; shot("onboarding_en"); rule.onNodeWithText("Start").assertExists()
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Declared illegal by police")); rule.onNodeWithText("Declared illegal by police").assertIsDisplayed(); shot("flow_detail_en")
+        opened.value = null; store.edit { it.copy(hebrew = true) }; shot("flow_events_he")
+        rule.onNodeWithText("מקורות").performClick(); shot("flow_sources_he"); store.edit { it.copy(hebrew = false) }
+        rule.onNodeWithText("Settings").performClick(); rule.onNodeWithText("Read X notifications").performScrollTo(); shot("flow_settings_en")
+        store.edit { it.copy(onboarded = false) }; shot("flow_onboarding_en"); rule.onNodeWithText("Start").assertExists()
     }
 }

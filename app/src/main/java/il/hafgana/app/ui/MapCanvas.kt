@@ -136,7 +136,7 @@ data class Obstacle(val x: Float, val y: Float, val box: Rect)
 
 /** Land, water, main roads and town names, all from data inside the app. */
 @Composable
-fun BaseMap(cam: Camera, modifier: Modifier = Modifier, he: Boolean = LocalHe.current, pins: List<Obstacle> = emptyList(), over: DrawScope.() -> Unit = {}) {
+fun BaseMap(cam: Camera, modifier: Modifier = Modifier, he: Boolean = LocalHe.current, pins: List<Obstacle> = emptyList(), covers: Collection<Rect> = emptyList(), over: DrawScope.() -> Unit = {}) {
     val p = LocalPalette.current; val measure = rememberTextMeasurer(cacheSize = 0); val unit = LocalDensity.current; val px = unit.density
     val labels = remember(he, p, unit) {
         fun style(size: Int, w: FontWeight, c: Color) = TextStyle(fontFamily = Rubik, fontSize = size.sp, fontWeight = w, color = c)
@@ -192,6 +192,8 @@ fun BaseMap(cam: Camera, modifier: Modifier = Modifier, he: Boolean = LocalHe.cu
             val o = cam.screen(l.x, l.y); if (!area.contains(o)) continue
             if (l.dot) { drawCircle(p.land, 4 * density, o); drawCircle(p.mapInk, 2.6f * density, o) }
             val at = o + c.shift
+            // A name half under a card or a button reads worse than none; it is back as soon as the map moves.
+            val r = Rect(at, Size(l.text.size.width.toFloat(), l.text.size.height.toFloat())); if (covers.any { it.overlaps(r) }) continue
             l.halo?.let { drawText(it, topLeft = at) }; drawText(l.text, topLeft = at)
         }
         over()

@@ -57,14 +57,15 @@ fun SourcesScreen(st: State, s: Settings, now: Instant, settings: () -> Unit) {
             }
         }
         item("x") {
-            val on = s.xNotifications && XListener.allowed(c)
+            val allowed = remember(rememberReturns()) { XListener.allowed(c) }
+            val apps = listOfNotNull("X".takeIf { s.xNotifications }, t("Telegram", "טלגרם").takeIf { s.tgNotifications }, "WhatsApp".takeIf { s.waNotifications }); val on = allowed && apps.isNotEmpty()
             Panel(Modifier.fillMaxWidth().padding(top = 12.dp), settings, pad = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Glyph(if (on) R.drawable.ic_status_ended else R.drawable.ic_bell_off, null, 22.dp, if (on) LocalPalette.current.good.ink else MaterialTheme.colorScheme.onSurfaceVariant)
                     Column(Modifier.weight(1f)) {
-                        Text("X / Twitter", style = MaterialTheme.typography.titleSmall)
-                        Text(if (on) t("On, through this phone's X notifications", "פעיל, דרך התראות X בטלפון") else t("Off. Turn it on in Settings, free.", "כבוי. ניתן להפעיל בהגדרות, בחינם."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        st.health["x"]?.let { h -> Text(t("Paid key: ", "מפתח בתשלום: ") + if (h.ok) h.error ?: t("working, ${h.items} posts", "תקין, ${h.items} פוסטים") else Words.trouble(h.error, he), style = MaterialTheme.typography.bodySmall, color = if (h.ok) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error) }
+                        Text(t("X, Telegram and WhatsApp on this phone", "X, טלגרם ו-WhatsApp בטלפון הזה"), style = MaterialTheme.typography.titleSmall)
+                        Text(if (on) t("Reads notifications of: ", "קורא התראות של: ") + apps.joinToString(", ") else if (apps.isNotEmpty()) t("Waiting for Android's permission, see Settings", "ממתין לאישור של אנדרואיד, ראו הגדרות") else t("Off. Turn it on in Settings, free.", "כבוי. ניתן להפעיל בהגדרות, בחינם."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        st.health["x"]?.let { h -> Text(t("Paid X key: ", "מפתח X בתשלום: ") + if (h.ok) h.error ?: t("working, ${h.items} posts", "תקין, ${h.items} פוסטים") else Words.trouble(h.error, he), style = MaterialTheme.typography.bodySmall, color = if (h.ok) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error) }
                     }
                     Glyph(R.drawable.ic_chevron, null, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant)
                 }

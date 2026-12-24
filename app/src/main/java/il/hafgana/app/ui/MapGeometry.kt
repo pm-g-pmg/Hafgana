@@ -29,8 +29,9 @@ data class Spot<T>(val id: String, val x: Float, val y: Float, val items: List<T
 data class Cluster<T>(val spots: List<Spot<T>>) {
     val id = spots.minOf { it.id } + "/" + spots.size
     val items: List<T> = spots.flatMap { it.items }
-    val x = (spots.sumOf { it.x.toDouble() } / spots.size).toFloat()
-    val y = (spots.sumOf { it.y.toDouble() } / spots.size).toFloat()
+    /** On its busiest spot, which also keeps two clusters at least the chosen distance apart. */
+    val x = spots[0].x
+    val y = spots[0].y
 }
 
 object MapMath {

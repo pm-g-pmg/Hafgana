@@ -34,7 +34,11 @@ private const val FIRST_REPORTS = 6
 fun DetailScreen(e: ProtestEvent, store: Store, now: Instant, back: () -> Unit) {
     val c = LocalContext.current; val he = LocalHe.current; val s by store.settings.collectAsState(); val st by store.state.collectAsState()
     val here = Store.here(s, st); val place = Places[e.placeId]; val status = e.status(now)
-    fun go(u: String) { runCatching { c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } }
+    fun map(p: Place) {
+        val geo = Intent(Intent.ACTION_VIEW, Uri.parse("geo:${p.lat},${p.lon}?q=${p.lat},${p.lon}(${Uri.encode(p.label(he))})"))
+        // Phones without a map app show the place in the browser.
+        if (runCatching { c.startActivity(geo) }.isFailure) Actions.open(c, "https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}", he)
+    }
     val reports = remember(e.sources) { e.sources.sortedByDescending { it.published } }
     var all by remember(e.id) { mutableStateOf(false) }
     Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
@@ -49,8 +53,8 @@ fun DetailScreen(e: ProtestEvent, store: Store, now: Instant, back: () -> Unit) 
             item("do") {
                 Row(wide.height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) {
                     if (place != null) {
-                        Do(R.drawable.ic_navigate, "Waze", true, Modifier.weight(1f)) { go("https://waze.com/ul?ll=${place.lat},${place.lon}") }
-                        Do(R.drawable.ic_nav_map, t("Open map", "פתח מפה"), false, Modifier.weight(1f)) { go("geo:${place.lat},${place.lon}?q=${place.lat},${place.lon}(${Uri.encode(place.label(he))})") }
+                        Do(R.drawable.ic_navigate, "Waze", true, Modifier.weight(1f)) { Actions.open(c, "https://waze.com/ul?ll=${place.lat},${place.lon}", he) }
+                        Do(R.drawable.ic_nav_map, t("Open map", "פתח מפה"), false, Modifier.weight(1f)) { map(place) }
                     }
                     if (status == Status.UPCOMING && e.localDate != null) Do(R.drawable.ic_calendar_add, t("Add to calendar", "הוסף ליומן"), false, Modifier.weight(1f)) { Actions.calendar(c, e, he) }
                     if (place == null) Do(R.drawable.ic_share, t("Share", "שתף"), false, Modifier.weight(1f)) { Actions.share(c, e, he) }
@@ -83,7 +87,7 @@ fun DetailScreen(e: ProtestEvent, store: Store, now: Instant, back: () -> Unit) 
                 }
             }
             item("reports") { Text(t("Reports", "דיווחים") + " (${reports.size})", wide.padding(top = 10.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge) }
-            items(if (all) reports.size else minOf(reports.size, FIRST_REPORTS), { "r$it" }) { i -> Report(reports[i], now, wide) { go(reports[i].url) } }
+            items(if (all) reports.size else minOf(reports.size, FIRST_REPORTS), { "r$it" }) { i -> reports[i].let { r -> Report(r, now, wide, if (Actions.isWeb(r.url)) ({ Actions.open(c, r.url, he) }) else null) } }
             if (!all && reports.size > FIRST_REPORTS) item("more") { OutlinedButton({ all = true }, Modifier.heightIn(min = 48.dp)) { Text(t("Show all ${reports.size} reports", "הצג את כל ${reports.size} הדיווחים")) } }
         }
     }
@@ -152,16 +156,16 @@ private fun LegalPanel(e: ProtestEvent, modifier: Modifier) {
 }
 
 @Composable
-private fun Report(r: SourceRef, now: Instant, modifier: Modifier, open: () -> Unit) {
+private fun Report(r: SourceRef, now: Instant, modifier: Modifier, open: (() -> Unit)?) {
     val he = LocalHe.current; val colors = MaterialTheme.colorScheme
     Panel(modifier, open, pad = PaddingValues(14.dp), spacing = 8.dp) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(34.dp).clip(MaterialTheme.shapes.extraSmall).background(colors.secondaryContainer), Alignment.Center) { Glyph(r.category.icon, null, 19.dp, colors.onSecondaryContainer) }
+            Box(Modifier.size(34.dp).clip(MaterialTheme.shapes.extraSmall).background(colors.secondaryContainer), Alignment.Center) { Glyph(if (open == null) R.drawable.ic_reason_other else r.category.icon, null, 19.dp, colors.onSecondaryContainer) }
             Column(Modifier.weight(1f)) {
                 Text(r.outlet, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${r.category.label(he)} · ${stamp.format(Instant.ofEpochMilli(r.published))} · ${Words.ago(r.published, now, he)}", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                Text("${if (open == null) t("From a notification on this phone", "מהתראה בטלפון הזה") else r.category.label(he)} · ${stamp.format(Instant.ofEpochMilli(r.published))} · ${Words.ago(r.published, now, he)}", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
-            Glyph(R.drawable.ic_external, t("Open the report", "פתח את הדיווח"), 18.dp, colors.onSurfaceVariant)
+            if (open != null) Glyph(R.drawable.ic_external, t("Open the report", "פתח את הדיווח"), 18.dp, colors.onSurfaceVariant)
         }
         Text(r.snippet, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium.asWritten)
     }

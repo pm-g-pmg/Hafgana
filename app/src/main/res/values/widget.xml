@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_bg">#FFFBFF</color>
-    <color name="widget_text">#201A19</color>
-    <color name="widget_text_soft">#534341</color>
-    <color name="widget_live">#B3261E</color>
-    <color name="widget_soon">#1B5E9B</color>
+    <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_text">#142022</color>
+    <color name="widget_text_soft">#4B5A59</color>
+    <color name="widget_live">#C2154A</color>
+    <color name="widget_soon">#3C57C4</color>
     <string name="widget_description">Live and upcoming demonstrations near you</string>
     <string name="listener_label">Hafgana Radar: protest reports in notifications</string>
 </resources>

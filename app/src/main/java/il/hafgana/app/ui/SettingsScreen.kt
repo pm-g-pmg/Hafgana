@@ -42,13 +42,14 @@ fun SettingsScreen(store: Store) {
         AlertGroup(store, s)
         QuietGroup(store, s)
         CheckingGroup(store, s)
-        XGroup(store, s)
+        RunningGroup(store, s)
+        PhoneGroup(store, s)
         AboutGroup()
     }
 }
 
 @Composable
-private fun Group(@DrawableRes icon: Int, title: String, content: @Composable ColumnScope.() -> Unit) = Panel(Modifier.fillMaxWidth(), pad = PaddingValues(16.dp, 14.dp)) {
+internal fun Group(@DrawableRes icon: Int, title: String, content: @Composable ColumnScope.() -> Unit) = Panel(Modifier.fillMaxWidth(), pad = PaddingValues(16.dp, 14.dp)) {
     Row(Modifier.padding(bottom = 6.dp).semantics(true) { heading() }, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         Box(Modifier.size(34.dp).clip(MaterialTheme.shapes.extraSmall).background(MaterialTheme.colorScheme.primaryContainer), Alignment.Center) { Glyph(icon, null, 20.dp, MaterialTheme.colorScheme.onPrimaryContainer) }
         Text(title, style = MaterialTheme.typography.titleMedium)
@@ -58,7 +59,7 @@ private fun Group(@DrawableRes icon: Int, title: String, content: @Composable Co
 @Composable private fun Ask(text: String, note: String? = null) = Column(Modifier.padding(top = 12.dp, bottom = 2.dp)) {
     Text(text, style = MaterialTheme.typography.titleSmall); note?.let { Note(it) }
 }
-@Composable private fun Note(text: String, modifier: Modifier = Modifier) = Text(text, modifier, MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+@Composable internal fun Note(text: String, modifier: Modifier = Modifier) = Text(text, modifier, MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
 
 @Composable
 internal fun LanguageGroup(hebrew: Boolean, set: (Boolean) -> Unit) = Group(R.drawable.ic_language, "Language · שפה") { LanguageChoice(hebrew, set) }
@@ -85,7 +86,7 @@ private fun LocationGroup(store: Store, s: Settings) = Group(R.drawable.ic_place
 @Composable
 private fun AlertGroup(store: Store, s: Settings) = Group(R.drawable.ic_bell, t("Alerts", "התראות")) {
     val he = LocalHe.current; val c = LocalContext.current
-    var allowed by remember { mutableStateOf(NotificationManagerCompat.from(c).areNotificationsEnabled()) }
+    var allowed by remember(rememberReturns()) { mutableStateOf(NotificationManagerCompat.from(c).areNotificationsEnabled()) }
     fun open() = runCatching { c.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, c.packageName)) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> allowed = ok; if (!ok) open() }
     SwitchRow(t("Alert me about new events", "התרע על אירועים חדשים"), s.alerts) { v -> store.edit { it.copy(alerts = v) } }
@@ -100,7 +101,7 @@ private fun AlertGroup(store: Store, s: Settings) = Group(R.drawable.ic_bell, t(
         Confidence.HIGH -> t("The police or at least three outlets. Slowest.", "המשטרה או לפחות שלושה כלי תקשורת. הכי איטי.")
     })
     ChoiceChips(Confidence.entries, { it == s.minConfidence }, { atLeast(it, he) }) { v -> store.edit { it.copy(minConfidence = v) } }
-    Ask(t("No alerts about", "בלי התראות על"), t("These events still appear in the list.", "האירועים האלה עדיין יופיעו ברשימה."))
+    Ask(t("No alerts about", "בלי התראות על"), t("Affects alerts only; these events stay in the list and on the map.", "משפיע רק על התראות; האירועים נשארים ברשימה ובמפה."))
     ChoiceChips(Reason.entries, { it in s.mutedReasons }, { it.label(he) }, { if (it in s.mutedReasons) R.drawable.ic_bell_off else it.icon }) { r -> store.edit { it.copy(mutedReasons = if (r in it.mutedReasons) it.mutedReasons - r else it.mutedReasons + r) } }
 }
 
@@ -108,12 +109,13 @@ private fun AlertGroup(store: Store, s: Settings) = Group(R.drawable.ic_bell, t(
 private fun QuietGroup(store: Store, s: Settings) = Group(R.drawable.ic_moon, t("Quiet times", "זמני שקט")) {
     val on = s.quietFrom != null && s.quietTo != null
     Note(t("Alerts stay silent; the events wait in the list.", "ההתראות מושתקות; האירועים ממתינים ברשימה."))
-    SwitchRow(t("Quiet on Shabbat", "שקט בשבת"), s.shabbatQuiet, R.drawable.ic_reason_religion, t("From before sunset on Friday until Saturday night", "מלפני השקיעה ביום שישי ועד מוצאי שבת")) { v -> store.edit { it.copy(shabbatQuiet = v) } }
+    SwitchRow(t("Quiet on Shabbat and holidays", "שקט בשבת ובחג"), s.shabbatQuiet, R.drawable.ic_reason_religion, t("From before sunset until nightfall the next day, also on Yom Tov", "מלפני השקיעה ועד צאת השבת או החג")) { v -> store.edit { it.copy(shabbatQuiet = v) } }
     SwitchRow(t("Quiet hours every day", "שעות שקט בכל יום"), on, R.drawable.ic_bell_off, if (on) null else t("For example at night", "למשל בלילה")) { v -> store.edit { it.copy(quietFrom = if (v) 23 else null, quietTo = if (v) 7 else null) } }
     if (on) Row(Modifier.padding(start = 36.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         HourPicker(t("From", "משעה"), s.quietFrom!!) { h -> store.edit { it.copy(quietFrom = h) } }
         HourPicker(t("Until", "עד שעה"), s.quietTo!!) { h -> store.edit { it.copy(quietTo = h) } }
     }
+    if (on) Note(if (s.quietFrom == s.quietTo) t("Both hours are the same, so quiet hours are off.", "שתי השעות זהות, ולכן שעות השקט כבויות.") else t("Silent from ${clock(s.quietFrom!!)}; sound returns at ${clock(s.quietTo!!)}, Israel time.", "שקט מ-${clock(s.quietFrom!!)}; הצליל חוזר ב-${clock(s.quietTo!!)}, שעון ישראל."), Modifier.padding(start = 36.dp, top = 6.dp))
 }
 
 @Composable
@@ -139,18 +141,25 @@ private fun CheckingGroup(store: Store, s: Settings) = Group(R.drawable.ic_refre
     SwitchRow(t("Check in the background", "בדוק ברקע"), s.monitoring) { v -> store.edit { it.copy(monitoring = v) }; if (v) ScanService.start(c) else ScanService.stop(c) }
     Ask(t("How often", "באיזו תדירות"))
     ChoiceChips(listOf(5, 10, 15, 30), { it == s.intervalMin }, { if (he) "כל $it דק'" else "Every $it min" }) { v -> store.edit { it.copy(intervalMin = v) }; if (s.monitoring) ScanService.schedule(c, v) }
-    Spacer(Modifier.height(6.dp)); BatteryRow()
 }
 
 @Composable
-private fun XGroup(store: Store, s: Settings) = Group(R.drawable.ic_reason_other, "X / Twitter") {
+private fun PhoneGroup(store: Store, s: Settings) = Group(R.drawable.ic_reason_other, t("X, Telegram and WhatsApp", "X, טלגרם ו-WhatsApp")) {
     val c = LocalContext.current; val st by store.state.collectAsState(); var advanced by rememberSaveable { mutableStateOf(false) }
+    val allowed = remember(rememberReturns()) { XListener.allowed(c) }
     fun allow() { runCatching { c.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } }
-    Note(t("Free: if the X app is on this phone, Hafgana Radar can read its notifications. In X, follow accounts that report protests and turn on the bell for each. Only X notifications are looked at, and nothing leaves the phone.",
-        "בחינם: אם אפליקציית X מותקנת בטלפון, רדאר הפגנות יכול לקרוא את ההתראות שלה. ב-X, עקבו אחרי חשבונות שמדווחים על הפגנות והפעילו את הפעמון לכל אחד. נבדקות רק התראות של X, ודבר לא יוצא מהטלפון."))
-    SwitchRow(t("Read X notifications", "קרא התראות של X"), s.xNotifications) { v -> store.edit { it.copy(xNotifications = v) }; if (v && !XListener.allowed(c)) allow() }
-    if (s.xNotifications && !XListener.allowed(c)) Notice(R.drawable.ic_warning, t("Android still has to allow this. If the switch there is greyed out: phone Settings › Apps › Hafgana Radar › ⋮ › Allow restricted settings.",
-        "אנדרואיד עדיין צריך לאשר זאת. אם המתג שם אפור: הגדרות הטלפון › אפליקציות › Hafgana Radar › ⋮ › אפשר הגדרות מוגבלות."), t("Open", "פתח"), Modifier.padding(vertical = 6.dp)) { allow() }
+    fun set(on: Boolean, change: (Settings) -> Settings) { store.edit(change); if (on && !XListener.allowed(c)) allow() }
+    Note(t("Free extra sources: Hafgana Radar can find protest reports in the notifications of these apps on this phone. Everything is off until you switch it on, and nothing that is read leaves the phone.",
+        "מקורות נוספים בחינם: רדאר הפגנות יכול למצוא דיווחים על הפגנות בהתראות של האפליקציות האלה בטלפון. הכול כבוי עד שתפעילו, ודבר ממה שנקרא לא יוצא מהטלפון."))
+    SwitchRow(t("Read X notifications", "קרא התראות של X"), s.xNotifications, note = t("In X, follow accounts that report protests and turn on the bell for each. Direct messages are ignored.", "ב-X, עקבו אחרי חשבונות שמדווחים על הפגנות והפעילו את הפעמון לכל אחד. הודעות פרטיות אינן נקראות.")) { v -> set(v) { it.copy(xNotifications = v) } }
+    SwitchRow(t("Read Telegram notifications", "קרא התראות של טלגרם"), s.tgNotifications, note = t("Groups and channels only. One-to-one and secret chats are ignored.", "קבוצות וערוצים בלבד. שיחות אישיות וסודיות אינן נקראות.")) { v -> set(v) { it.copy(tgNotifications = v) } }
+    SwitchRow(t("Read WhatsApp notifications", "קרא התראות של WhatsApp"), s.waNotifications, note = t("Only messages that Android marks as group messages, so some groups may be missed. One-to-one chats are ignored.", "רק הודעות שאנדרואיד מסמן כהודעות קבוצה, ולכן ייתכן שקבוצות מסוימות יוחמצו. שיחות אישיות אינן נקראות.")) { v -> set(v) { it.copy(waNotifications = v) } }
+    val on = listOfNotNull("X".takeIf { s.xNotifications }, t("Telegram groups and channels", "קבוצות וערוצים בטלגרם").takeIf { s.tgNotifications }, t("WhatsApp groups", "קבוצות WhatsApp").takeIf { s.waNotifications })
+    if (on.isNotEmpty() && !allowed) Notice(R.drawable.ic_warning, t("Android still has to allow this. If the switch there is greyed out: phone Settings › Apps › Hafgana Radar › ⋮ › Allow restricted settings.",
+        "אנדרואיד עדיין צריך לאשר זאת. אם המתג שם אפור: הגדרות הטלפון › אפליקציות › Hafgana Radar › ⋮ › אפשר הגדרות מוגבלות."), t("Open phone settings", "פתח את הגדרות הטלפון"), Modifier.padding(vertical = 6.dp)) { allow() }
+    Note(if (on.isEmpty()) t("Now read: nothing.", "כעת לא נקראות התראות.") else if (allowed) t("Now read: ", "נקרא כעת: ") + on.joinToString(", ") + "." else t("Waiting for Android's permission: ", "ממתין לאישור של אנדרואיד: ") + on.joinToString(", ") + ".", Modifier.padding(vertical = 4.dp))
+    Note(t("Android's permission covers the notifications of all apps, but this app only looks at the ones switched on here. Text that is not a protest report is forgotten at once; phone numbers, links and names of groups or senders in messenger chats are not kept.",
+        "האישור של אנדרואיד חל על התראות מכל האפליקציות, אך כאן נבדקות רק אלה שהופעלו. טקסט שאינו דיווח על הפגנה נשכח מיד; מספרי טלפון, קישורים ושמות של קבוצות או שולחים בצ'אטים אינם נשמרים."))
     Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { advanced = !advanced }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(t("Advanced: paid X key", "מתקדם: מפתח X בתשלום"), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         Glyph(R.drawable.ic_chevron_down, if (advanced) t("Hide", "הסתר") else t("Show", "הצג"), 20.dp, MaterialTheme.colorScheme.primary, if (advanced) Modifier.rotate(180f) else Modifier)
