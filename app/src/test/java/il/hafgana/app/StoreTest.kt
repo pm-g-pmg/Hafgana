@@ -1,0 +1,64 @@
+package il.hafgana.app
+
+import il.hafgana.engine.*
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+import java.time.Instant
+
+internal fun event(id: String, place: String? = "geha", now: Instant = Instant.now(), reason: Reason = Reason.DRAFT, build: ProtestEvent.() -> ProtestEvent = { this }): ProtestEvent = ProtestEvent(
+    id, place, null, null, null, listOf(EventType.DEMONSTRATION), reason, emptyList(), Legal.NOT_STATED, null, emptyList(), Tense.FUTURE, null, null, false,
+    listOf(SourceRef("ynet", Category.NEWS, "https://ynet.co.il/$id", "text", now.toEpochMilli())), now.toEpochMilli()).build()
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class StoreTest {
+    @get:Rule val tmp = TemporaryFolder()
+    private val dir get() = tmp.root
+
+    @Test fun survivesRestart() {
+        Store(dir).apply { edit { it.copy(homeCity = "bnei_brak", waNotifications = true) }; update { it.copy(events = listOf(event("a")), memory = ScanMemory(turn = 4, cursors = mapOf("c" to 9L))) } }
+        val s = Store(dir)
+        assertEquals("bnei_brak", s.settings.value.homeCity); assertEquals("a", s.state.value.events.single().id); assertEquals(9L, s.state.value.memory.cursors["c"])
+        assertFalse("private sources are off by default", Settings().run { tgNotifications || waNotifications || xNotifications })
+    }
+
+    @Test fun killedWhileWriting() {
+        Store(dir).update { it.copy(events = listOf(event("a"))) }
+        // AtomicFile writes to a side file first; a kill leaves it half done.
+        File(dir, "state.json.new").writeText("{\"events\":[{\"id\":")
+        assertEquals(1, Store(dir).state.value.events.size)
+    }
+
+    @Test fun oneBadFieldOrEventCostsOnlyItself() {
+        Store(dir).update { it.copy(events = listOf(event("a"), event("b")), xDay = "2026-12-23", xCount = 77) }
+        val f = File(dir, "state.json")
+        f.writeText(f.readText().replaceFirst("\"DEMONSTRATION\"", "\"PARADE\"").replace("\"health\":{}", "\"health\":5"))
+        val s = Store(dir).state.value
+        assertEquals(listOf("b"), s.events.map { it.id }); assertEquals("the paid quota is not forgotten", 77, s.xCount)
+    }
+
+    @Test fun settingsComeBackFromTheSecondCopy() {
+        Store(dir).edit { it.copy(onboarded = true, homeCity = "haifa") }
+        File(dir, "settings.json").writeText("\u0000\u0000\u0000")
+        assertTrue(Store(dir).settings.value.onboarded); assertEquals("haifa", Store(dir).settings.value.homeCity)
+        File(dir, "settings.bak.json").delete(); assertEquals(Settings(), Store(dir).settings.value)
+    }
+
+    @Test fun staysSmall() {
+        val s = Store(dir); val now = Instant.now()
+        s.update { st -> st.copy(events = (1..2000).map { event("e$it", now = now.plusSeconds(it.toLong())) }, scans = (1..900).map { ScanRecord(it.toLong(), 1, 0, true) }, memory = ScanMemory(articles = (1..900).associate { "u$it" to 0 })) }
+        assertEquals(Store.MAX_EVENTS, s.state.value.events.size); assertTrue("the newest stay", s.state.value.events.any { it.id == "e2000" })
+        assertEquals(Store.MAX_SCANS, s.state.value.scans.size); assertEquals(400, s.state.value.memory.articles.size); assertTrue("u900" in s.state.value.memory.articles)
+    }
+
+    @Test fun readsFilesOfTheEarlierVersion() {
+        File(dir, "settings.json").writeText("""{"hebrew":true,"homeCity":"haifa","onboarded":true}"""); File(dir, "state.json").writeText("""{"alerted":["x"],"lastScan":5}""")
+        val s = Store(dir); assertTrue(s.settings.value.hebrew && s.settings.value.onboarded); assertEquals(5L, s.state.value.lastScan); assertEquals(ScanMemory(), s.state.value.memory)
+    }
+}
