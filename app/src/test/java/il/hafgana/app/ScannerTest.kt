@@ -21,7 +21,8 @@ class ScannerTest {
     private val server = MockWebServer()
     private var answer: (RecordedRequest) -> MockResponse = { MockResponse().setResponseCode(404) }
     private lateinit var store: Store
-    private var now = System.currentTimeMillis()
+    /** Noon, so that "tomorrow" is clear whenever the tests run. */
+    private var now = java.time.LocalDate.now(ISRAEL).atTime(12, 0).atZone(ISRAEL).toInstant().toEpochMilli()
     private val asked = java.util.Collections.synchronizedList(mutableListOf<String>())
 
     @Before fun start() {

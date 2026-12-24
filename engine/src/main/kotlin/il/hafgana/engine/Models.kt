@@ -72,13 +72,28 @@ data class ProtestEvent(
     val localDate: LocalDate? get() = date?.let(LocalDate::parse)
     val start: Instant? get() = if (date != null && time != null) localDate!!.atTime(LocalTime.parse(time)).atZone(ISRAEL).toInstant() else null
     val lastReport: Long get() = sources.maxOf { it.published }
-    val outlets: Int get() = sources.map { newsroom(it.outlet) }.distinct().size
+
+    /** Newsrooms that report it in their own words. Chats and X only repeat what others wrote, so together they are at most one voice. */
+    val outlets: Int get() = voices.coerceAtLeast(1)
+
+    private fun countVoices(): Int {
+        val groups = mutableListOf<Pair<MutableSet<String>, MutableList<Set<String>>>>()
+        for (s in sources.filter { it.category != Category.X }) {
+            val room = newsroom(s.outlet); val words = s.snippet.split(' ').filter { it.length > 2 }.toSet()
+            // The police statement forwarded by five channels is still one statement.
+            val g = groups.firstOrNull { (rooms, texts) -> room in rooms || texts.any { copied(it, words) } }
+            if (g == null) groups += mutableSetOf(room) to mutableListOf(words) else { g.first += room; g.second += words }
+        }
+        return groups.size
+    }
 
     val confidence: Confidence get() = when {
-        outlets >= 3 || sources.any { it.category == Category.POLICE } -> Confidence.HIGH
-        outlets == 2 || sources.any { it.category == Category.ACTIVIST || it.category == Category.TRAFFIC } -> Confidence.MEDIUM
+        voices >= 3 || sources.any { it.category == Category.POLICE } -> Confidence.HIGH
+        voices == 2 || sources.any { it.category == Category.ACTIVIST || it.category == Category.TRAFFIC } -> Confidence.MEDIUM
         else -> Confidence.LOW
     }
+
+    private val voices: Int by lazy { countVoices() }
 
     fun status(now: Instant): Status {
         if (cancelled) return Status.CANCELLED
@@ -103,12 +118,13 @@ data class ProtestEvent(
         val d = localDate
         if (tense == Tense.PAST) return Status.ENDED
         if (d != null) return if (d < today) Status.ENDED else if (d > today || tense == Tense.FUTURE) Status.UPCOMING else Status.UNKNOWN
-        return if (n - lastReport > 12 * HOUR) Status.ENDED else if (tense == Tense.FUTURE) Status.UPCOMING else Status.UNKNOWN
+        return if (n - lastReport > 12 * HOUR) Status.ENDED else Status.UNKNOWN // no day known: shown, but never alerted
     }
 
     companion object {
         const val HOUR = 3_600_000L
         private val sameNewsroom = mapOf("ynetnews" to "ynet", "N12 reporters" to "mako N12", "Haaretz English" to "Haaretz", "Israel National News" to "Arutz Sheva", "103FM" to "Maariv", "Kaplan protest updates" to "Kaplan Force")
+        private fun copied(a: Set<String>, b: Set<String>): Boolean = minOf(a.size, b.size) >= 9 && a.count { it in b } >= 0.8 * minOf(a.size, b.size)
         /** A site and its own channel are one voice, not two confirmations. */
         fun newsroom(outlet: String) = outlet.removeSuffix(" Telegram").let { sameNewsroom[it] ?: it }
     }

@@ -24,7 +24,7 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         // Optional Maven mirror for the Android runtime that Robolectric downloads.
-        unitTests.all { t -> System.getenv("ROBOLECTRIC_REPO")?.let { t.systemProperty("robolectric.dependency.repo.url", it) } }
+        unitTests.all { t -> t.maxParallelForks = 2; System.getenv("ROBOLECTRIC_REPO")?.let { t.systemProperty("robolectric.dependency.repo.url", it) } }
     }
 }
 dependencies {

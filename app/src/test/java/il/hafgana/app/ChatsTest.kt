@@ -57,7 +57,7 @@ class ChatsTest {
         fun send(t: String) = s.ingest(Chats.posts(wa, chat(t, true), now), strict = true)
         for (t in listOf("משה, מה שלומך? הסיסמה שלי היא 1234", "היתה לי מחאה קטנה אתמול בבית", "הפגנה מחר בשעה 19:00", "הפגנה חשובה בצומת קפלן", "מחר הפגנות ברחבי הארץ בשעה 19:00", "התור לרופא בקפלן מחר בשעה 10:00")) assertFalse(t, send(t))
         assertTrue(store.state.value.events.isEmpty()); assertFalse(File(dir, "state.json").exists())
-        assertTrue(send("הפגנה נגד הממשלה מחר בשעה 19:00 בצומת קפלן, פרטים אצל דני 050-1234567 או dani@mail.com https://chat.whatsapp.com/AbC")); assertTrue(send(live))
+        assertTrue(send("הפגנה נגד הממשלה מחר (${java.time.LocalDate.now(ISRAEL).plusDays(1).let { "${it.dayOfMonth}.${it.monthValue}" }}) בשעה 19:00 בצומת קפלן, פרטים אצל דני 050-1234567 או dani@mail.com https://chat.whatsapp.com/AbC")); assertTrue(send(live))
         val saved = File(dir, "state.json").readText()
         for (x in listOf("050", "1234567", "dani", "chat.whatsapp", "Moshe", "משה")) assertFalse(x, x in saved)
         assertEquals(setOf("kaplan", "geha"), store.state.value.events.map { it.placeId }.toSet()); assertEquals(Confidence.LOW, store.state.value.events[0].confidence)

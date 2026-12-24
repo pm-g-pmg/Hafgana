@@ -27,28 +27,43 @@ object Places {
     private val streetLike = setOf("רחובות", "שדרות")
     private const val NOT_STREET = "(?=\\s*(?:$|[,.:;!?)\\n-]|ו?ב?-?\\d|בשעה|היום|הערב|מחר|וב))"
 
-    private class Name(val place: Place, val regex: Regex, val length: Int)
+    private val streets = Regex("(?<![א-ת])ה?ו?ש?(אלימות|אלימה|אלימות|והאלימות|שקט|רוחות|זעם|יצא|יצאו|יוצאים|יוצא|לצאת|נצא|צאו|ירדו|לרדת|התפרעויות|כאוס|אנרכיה|המונים|אנשים|העם|עולה|עולים|אש|דם|הולך|קורה|כולם|כולנו|כולן|נשארים|ממשיכים|להיות|נהיה|מפגן|ורציף|ענק|לחץ|לא רק|ביחד,|יחד)\\s+$")
+    private val alsoStreets = Regex("^,? ?ו?ב?ה?(צמתים|כיכרות|גשרים)(?![א-ת])")
+
+    /** Everyday short forms that are also surnames or parts of other names, so the words around them must fit. */
+    private val short = listOf(
+        Triple("ayalon", "ילון", "(?<![א-ת\"'])(ו?[בלמ]|(?<=(?:את|על|חוסמים|חסמו|נתיבי|ירדו) ))אי?ילון(?![א-ת\"'])|(?<![א-ת\"'])(ו?)אי?ילון(?=,? ?(?:דרום|צפון|לשני|לתנועה|ש?נחסמ?|ש?חסו|נפתח))"),
+        Triple("habima", "הבימה", "(?<![א-ת\"'])(ו?[בלמ])הבימה(?![א-ת\"'])|(?<=\\| |^|\\n)()הבימה(?= ?(?:\\||ת\"א|תל))"),
+        Triple("hashalom", "תחנת השלום", "(?<![א-ת\"'])(ו?[בלמ]?)תחנת השלום(?![א-ת\"'])"),
+        Triple("savidor", "סבידור", "(?<![א-ת\"'])(ו?[בלמ]?)סבידור(?![א-ת\"'])"),
+    )
+
+    private class Name(val place: Place, val regex: Regex, val length: Int, /** Must occur for the pattern to match; checking it first saves most of the work. */ val core: String, val english: Boolean)
     private val names: List<Name> = all.flatMap { p ->
         p.names.map { n ->
-            val body = Regex.escape(n).replace(" ", "\\E\\s+\\Q")
+            val body = Regex.escape(n.replace('-', ' ')).replace(" ", "\\E[\\s-]+\\Q")
             val rx = when (n) {
                 in ambiguous -> "(?<![א-ת\"'])(ו?[במל])$body(?![א-ת\"'])(?!\\s+(?:הצבאי|של|צבאי))"
                 in streetLike -> "(?<![א-ת\"'])((?:ו?[במל])?)$body(?![א-ת\"'])$NOT_STREET"
                 else -> "(?<![א-ת\"'])([ושכ]?[במלה]?)$body(?![א-ת\"'])"
             }
-            Name(p, Regex(rx), n.length)
-        } + Name(p, Regex("(?i)(?<![a-z])((?:in |at |near )?)" + Regex.escape(p.en.substringBefore(" /").substringBefore(",").substringBefore(" (")) + "(?![a-z])"), p.en.length)
-    }.sortedByDescending { it.length }
+            Name(p, Regex(rx), n.length, n.replace('-', ' ').substringBefore(' '), false)
+        } + p.en.substringBefore(" /").substringBefore(",").substringBefore(" (").let { Name(p, Regex("(?i)(?<![a-z])((?:in |at |near )?)" + Regex.escape(it) + "(?![a-z])"), p.en.length, it, true) }
+    }.plus(short.mapNotNull { (id, core, rx) -> byId[id]?.let { Name(it, Regex(rx), core.length, core, false) } }).sortedByDescending { it.length }
 
     /** Finds places, longest name first, so that "צומת מודיעין" is never also read as the city. */
     fun find(text: String): List<PlaceHit> {
         val taken = BooleanArray(text.length)
         val hits = mutableListOf<PlaceHit>()
-        for (n in names) for (m in n.regex.findAll(text)) {
+        val latin = text.any { it in 'a'..'z' || it in 'A'..'Z' }
+        for (n in names) if (if (n.english) latin && text.contains(n.core, ignoreCase = true) else n.core in text) for (m in n.regex.findAll(text)) {
             if (m.range.any { taken[it] }) continue
             if (n.place.id == "shabbat_sq" && Regex("(פורסם|נמסר|אתר|כתב|דיווח|דווח)\\s+$").containsMatchIn(text.substring(0, m.range.first))) continue
+            // "The violence in the streets", "people took to the streets" is not the city of Rehovot.
+            if (n.place.id == "rehovot" && !n.english && (m.groupValues[1].endsWith("ל") || streets.containsMatchIn(text.substring((m.range.first - 30).coerceAtLeast(0), m.range.first)) || alsoStreets.containsMatchIn(text.substring(m.range.last + 1)))) continue
             m.range.forEach { taken[it] = true }
-            hits += PlaceHit(n.place, m.range, m.groupValues[1].isNotEmpty() || n.place.kind != "city")
+            // "ו" alone is only "and": in "ירושלים ונהריה חסומות" both names weigh the same.
+            hits += PlaceHit(n.place, m.range, m.groupValues[1].any { it in "במלה" || it.isLetter() && it < 'א' } || n.place.kind != "city")
         }
         // "ברחובות, ראשון לציון ובירושלים": the preposition of the first name covers the whole list.
         val ordered = hits.sortedBy { it.range.first }.toMutableList()

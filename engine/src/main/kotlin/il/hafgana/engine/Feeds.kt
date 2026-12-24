@@ -8,6 +8,7 @@ import org.jsoup.Jsoup
 import org.jsoup.parser.Parser
 import java.net.URLEncoder
 import java.time.Instant
+import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -62,13 +63,20 @@ object Catalog {
 }
 
 object Parsers {
+    private val local = DateTimeFormatter.ofPattern("yyyy/M/d H:mm[:ss]")
+    /** "IST" is Israel here; Java would read it as India. */
+    private val israeli = Regex("\\s+(IST|IDT)$")
     private fun instant(s: String): Instant? = s.trim().let { t ->
+        // Two feeds state Israeli wall time: "2026/12/24 01:07:31" (Ice) and "Wed, 23 Dec 2026 20:23:00 IST" (Hidabroot).
+        if (israeli.containsMatchIn(t)) return runCatching { LocalDateTime.parse(t.replace(israeli, ""), DateTimeFormatter.ofPattern("EEE, d MMM yyyy H:mm:ss", Locale.US)).atZone(ISRAEL).toInstant() }.getOrNull()
+        if ('/' in t || t.length <= 19 && 'Z' !in t) runCatching { LocalDateTime.parse(t.replace('-', '/').replace('T', ' '), local).atZone(ISRAEL).toInstant() }.getOrNull()?.let { return it }
         runCatching { ZonedDateTime.parse(t, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant() }.getOrNull()
             ?: runCatching { OffsetDateTime.parse(t).toInstant() }.getOrNull()
             ?: runCatching { ZonedDateTime.parse(t, DateTimeFormatter.ofPattern("EEE, d MMM yyyy HH:mm:ss zzz", Locale.US)).toInstant() }.getOrNull()
     }
 
-    private fun plain(html: String) = Jsoup.parse(html.replace(Regex("(?i)<br\\s*/?>|</p>"), "\n")).body().wholeText().replace(Regex("\\s*\\n\\s*"), "\n").trim()
+    private val image = Regex("&lt;(img|a|/a|p|/p|div|/div)\\b.*?&gt;")
+    private fun plain(html: String) = Jsoup.parse(html.replace(image, " ").replace(Regex("(?i)<br\\s*/?>|</p>"), "\n")).body().wholeText().replace(Regex("\\s*\\n\\s*"), "\n").trim()
 
     /** RSS 2.0 and Atom. Items without a readable date are dropped: an undated item must never look current. */
     fun rss(xml: String, feed: Feed): List<Post> = Jsoup.parse(xml, "", Parser.xmlParser()).select("item, entry").mapNotNull { i ->
