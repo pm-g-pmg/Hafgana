@@ -140,7 +140,8 @@ private fun CheckingGroup(store: Store, s: Settings) = Group(R.drawable.ic_refre
     val c = LocalContext.current; val he = LocalHe.current
     SwitchRow(t("Check in the background", "בדוק ברקע"), s.monitoring) { v -> store.edit { it.copy(monitoring = v) }; if (v) ScanService.start(c) else ScanService.stop(c) }
     Ask(t("How often", "באיזו תדירות"))
-    ChoiceChips(listOf(5, 10, 15, 30), { it == s.intervalMin }, { if (he) "כל $it דק'" else "Every $it min" }) { v -> store.edit { it.copy(intervalMin = v) }; if (s.monitoring) ScanService.schedule(c, v) }
+    ChoiceChips(listOf(5, 10, 15, 30), { it == s.intervalMin }, { if (he) "כל $it דק'" else "Every $it min" }) { v -> store.edit { it.copy(intervalMin = v) }; if (s.monitoring) ScanService.schedule(c, Net.interval(c)) }
+    SwitchRow(t("Use less mobile data", "חסוך בנתונים סלולריים"), s.lessOnMobile, note = t("Without Wi-Fi, check every 15 minutes at most. Checking every 5 minutes can use tens of MB a day.", "ללא Wi-Fi, הבדיקה תיעשה לכל היותר כל 15 דקות. בדיקה כל 5 דקות עלולה לצרוך עשרות מגה-בייט ביום.")) { v -> store.edit { it.copy(lessOnMobile = v) }; if (s.monitoring) ScanService.schedule(c, Net.interval(c)) }
 }
 
 @Composable
@@ -151,7 +152,7 @@ private fun PhoneGroup(store: Store, s: Settings) = Group(R.drawable.ic_reason_o
     fun set(on: Boolean, change: (Settings) -> Settings) { store.edit(change); if (on && !XListener.allowed(c)) allow() }
     Note(t("Free extra sources: Hafgana Radar can find protest reports in the notifications of these apps on this phone. Everything is off until you switch it on, and nothing that is read leaves the phone.",
         "מקורות נוספים בחינם: רדאר הפגנות יכול למצוא דיווחים על הפגנות בהתראות של האפליקציות האלה בטלפון. הכול כבוי עד שתפעילו, ודבר ממה שנקרא לא יוצא מהטלפון."))
-    SwitchRow(t("Read X notifications", "קרא התראות של X"), s.xNotifications, note = t("In X, follow accounts that report protests and turn on the bell for each. Direct messages are ignored.", "ב-X, עקבו אחרי חשבונות שמדווחים על הפגנות והפעילו את הפעמון לכל אחד. הודעות פרטיות אינן נקראות.")) { v -> set(v) { it.copy(xNotifications = v) } }
+    SwitchRow(t("Read X notifications", "קרא התראות של X"), s.xNotifications, note = t("In X, follow accounts that report protests and turn on the bell for each. Messages that X marks as private are ignored, and only recognised protest reports are kept.", "ב-X, עקבו אחרי חשבונות שמדווחים על הפגנות והפעילו את הפעמון לכל אחד. הודעות ש-X מסמן כפרטיות אינן נקראות, ורק דיווחים שזוהו כהפגנה נשמרים.")) { v -> set(v) { it.copy(xNotifications = v) } }
     SwitchRow(t("Read Telegram notifications", "קרא התראות של טלגרם"), s.tgNotifications, note = t("Groups and channels only. One-to-one and secret chats are ignored.", "קבוצות וערוצים בלבד. שיחות אישיות וסודיות אינן נקראות.")) { v -> set(v) { it.copy(tgNotifications = v) } }
     SwitchRow(t("Read WhatsApp notifications", "קרא התראות של WhatsApp"), s.waNotifications, note = t("Only messages that Android marks as group messages, so some groups may be missed. One-to-one chats are ignored.", "רק הודעות שאנדרואיד מסמן כהודעות קבוצה, ולכן ייתכן שקבוצות מסוימות יוחמצו. שיחות אישיות אינן נקראות.")) { v -> set(v) { it.copy(waNotifications = v) } }
     val on = listOfNotNull("X".takeIf { s.xNotifications }, t("Telegram groups and channels", "קבוצות וערוצים בטלגרם").takeIf { s.tgNotifications }, t("WhatsApp groups", "קבוצות WhatsApp").takeIf { s.waNotifications })

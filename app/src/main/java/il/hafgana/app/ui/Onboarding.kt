@@ -39,7 +39,7 @@ fun Onboarding(store: Store) {
                     val at = Offset(if (layoutDirection == LayoutDirection.Ltr) 72.dp.toPx() else size.width - 72.dp.toPx(), 118.dp.toPx())
                     for (i in 1..7) drawCircle(p.heroLine, (24 + i * 44).dp.toPx(), at, 1f - i * .11f, Stroke(1.5.dp.toPx()))
                 }.statusBarsPadding().padding(24.dp, 8.dp, 24.dp, 24.dp), Arrangement.spacedBy(12.dp)) {
-                    TextButton({ store.edit { it.copy(hebrew = !it.hebrew) } }, Modifier.align(Alignment.End).heightIn(min = 48.dp), colors = ButtonDefaults.textButtonColors(contentColor = p.onHero)) {
+                    TextButton({ store.edit { it.copy(hebrew = !it.hebrew, languageChosen = true) } }, Modifier.align(Alignment.End).heightIn(min = 48.dp), colors = ButtonDefaults.textButtonColors(contentColor = p.onHero)) {
                         Glyph(R.drawable.ic_language, null, 20.dp); Spacer(Modifier.width(8.dp)); Text(if (s.hebrew) "English" else "עברית")
                     }
                     Logo(96.dp, background = p.hero)

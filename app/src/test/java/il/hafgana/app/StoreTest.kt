@@ -79,4 +79,16 @@ class StoreTest {
         try { assertTrue(done.await(5, java.util.concurrent.TimeUnit.SECONDS)) } finally { go.countDown(); a.join() }
         assertTrue(s.settings.value.hebrew); assertEquals(9L, Store(dir).state.value.lastScan)
     }
+
+    @Test fun fullListKeepsWhatIsStillAhead() {
+        val now = System.currentTimeMillis(); val src = { h: Long -> listOf(il.hafgana.engine.SourceRef("a", il.hafgana.engine.Category.NEWS, "https://a/$h", "t", now - h * 3_600_000)) }
+        fun e(id: String, days: Long, h: Long) = il.hafgana.engine.ProtestEvent(id, "geha", java.time.LocalDate.now(il.hafgana.engine.ISRAEL).plusDays(days).toString(), null, null, listOf(il.hafgana.engine.EventType.DEMONSTRATION), il.hafgana.engine.Reason.UNKNOWN, emptyList(), il.hafgana.engine.Legal.NOT_STATED, null, emptyList(), il.hafgana.engine.Tense.FUTURE, null, null, false, src(h), now)
+        val s = Store(java.nio.file.Files.createTempDirectory("s").toFile())
+        s.update { State(events = List(Store.MAX_EVENTS) { e("over$it", -2, 1) } + e("ahead", 5, 60)) }
+        assertEquals(Store.MAX_EVENTS, s.state.value.events.size); assertTrue(s.state.value.events.any { it.id == "ahead" })
+    }
+
+    @Test fun mobileDataSlowsOnlyWhenChosen() {
+        assertEquals(5, Settings().interval(true)); assertEquals(15, Settings(lessOnMobile = true).interval(true)); assertEquals(5, Settings(lessOnMobile = true).interval(false)); assertEquals(30, Settings(lessOnMobile = true, intervalMin = 30).interval(true))
+    }
 }

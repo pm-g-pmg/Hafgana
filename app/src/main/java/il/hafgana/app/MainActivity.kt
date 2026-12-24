@@ -22,7 +22,7 @@ class MainActivity : ComponentActivity() {
         window.setBackgroundDrawableResource(R.color.window)
         val store = Store.get(this)
         // A phone set to Hebrew starts in Hebrew; the choice stays visible on the first screen.
-        if (b == null && !store.settings.value.onboarded && resources.configuration.locales[0].language in setOf("he", "iw")) store.edit { it.copy(hebrew = true) }
+        if (b == null && !store.settings.value.onboarded && !store.settings.value.languageChosen && resources.configuration.locales[0].language in setOf("he", "iw")) store.edit { it.copy(hebrew = true) }
         // After a rotation or a kill the page that was open comes back. An old alert's intent must not open its event again, neither then nor from the recent apps.
         opened.value = if (b != null) b.getString(OPEN) else intent.getStringExtra("event").takeIf { intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 }
         setContent { Root(store, opened) }

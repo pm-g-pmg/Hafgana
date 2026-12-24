@@ -9,7 +9,7 @@ android {
     namespace = "il.hafgana.app"
     compileSdk = 35
     buildToolsVersion = "35.0.0"
-    defaultConfig { applicationId = "il.hafgana.radar"; minSdk = 26; targetSdk = 35; versionCode = 2; versionName = "1.1" }
+    defaultConfig { applicationId = "il.hafgana.radar"; minSdk = 26; targetSdk = 35; versionCode = 3; versionName = "2.0" }
     signingConfigs {
         if (keys.isNotEmpty()) create("release") {
             storeFile = rootProject.file(keys.getProperty("storeFile")); storePassword = keys.getProperty("storePassword")

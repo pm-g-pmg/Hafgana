@@ -37,6 +37,8 @@ class App : Application() {
     val scanner get() = testScanner ?: real
     override fun onCreate() {
         super.onCreate(); Notifier.channels(this)
+        // Building the table of places takes a moment; do it before a screen needs it.
+        CoroutineScope(Dispatchers.Default).launch { runCatching { Places.find("") } }
         // Language, places and radius also show on the widget and in the names of the notification channels.
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch { store.settings.drop(1).collect { runCatching { Widget.update(this@App); Notifier.channels(this@App) } } }
     }
@@ -51,6 +53,10 @@ class App : Application() {
 }
 
 object Net {
+    fun metered(c: Context) = c.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
+    /** Minutes until the next check, on the connection in use now. */
+    fun interval(c: Context) = Store.get(c).settings.value.interval(metered(c))
+
     fun online(c: Context): Boolean {
         val m = c.getSystemService(ConnectivityManager::class.java)
         // Also null while Doze blocks this app, which is not the fault of any source.
@@ -94,7 +100,7 @@ class ScanService : Service() {
     override fun onStartCommand(i: Intent?, flags: Int, startId: Int): Int {
         val store = Store.get(this)
         // Next wake-up first, so that neither a refused start nor a kill during the scan can end the chain.
-        if (store.settings.value.monitoring) { schedule(this, store.settings.value.intervalMin); ScanJob.guard(this) }
+        if (store.settings.value.monitoring) { schedule(this, Net.interval(this)); ScanJob.guard(this) }
         try {
             ServiceCompat.startForeground(this, 1, Notifier.ongoing(this, store), if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0)
         } catch (e: RuntimeException) { Log.w(TAG, "Foreground start refused", e); if (store.settings.value.monitoring) ScanJob.now(this); stopSelf(); return START_NOT_STICKY }
@@ -110,7 +116,7 @@ class ScanService : Service() {
         val app = application as App; val store = app.store
         val since = SystemClock.elapsedRealtime() - lastCheck
         if (!force && !waiting && lastCheck != 0L && since < RECENT) {
-            schedule(this, store.settings.value.intervalMin, since); return
+            schedule(this, Net.interval(this), since); return
         }
         lastCheck = SystemClock.elapsedRealtime()
         val lock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "hafgana:scan").apply { setReferenceCounted(false); acquire(130_000) }
@@ -145,12 +151,12 @@ class ScanService : Service() {
         fun start(c: Context, force: Boolean = false): Boolean {
             // A service that is already running needs no permission to go on, so Android 12+ cannot refuse it.
             live?.let { s ->
-                if (Store.get(c).settings.value.monitoring) { schedule(c, Store.get(c).settings.value.intervalMin); s.check(force); return true }
+                if (Store.get(c).settings.value.monitoring) { schedule(c, Net.interval(c)); s.check(force); return true }
             }
             return try { ContextCompat.startForegroundService(c, Intent(c, ScanService::class.java).putExtra("force", force)); true }
             catch (e: RuntimeException) { // IllegalStateException (12+: not allowed from the background) or SecurityException
                 Log.w(TAG, "Start refused", e)
-                if (Store.get(c).settings.value.monitoring) { schedule(c, Store.get(c).settings.value.intervalMin); ScanJob.guard(c); ScanJob.now(c) }
+                if (Store.get(c).settings.value.monitoring) { schedule(c, Net.interval(c)); ScanJob.guard(c); ScanJob.now(c) }
                 false
             }
         }
@@ -183,7 +189,7 @@ class ScanJob : JobService() {
         val s = Store.get(this).settings.value
         if (!s.onboarded || !s.monitoring) { cancel(this); return false }
         val since = SystemClock.elapsedRealtime() - ScanService.lastCheck
-        if (p.jobId == GUARD && ScanService.lastCheck != 0L && since < s.intervalMin * 90_000L) return false
+        if (p.jobId == GUARD && ScanService.lastCheck != 0L && since < Net.interval(this) * 90_000L) return false
         // If Android refuses the start, that call asks for the other job.
         if (p.jobId == GUARD) { ScanService.start(this); return false }
         ScanService.lastCheck = SystemClock.elapsedRealtime()

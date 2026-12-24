@@ -20,6 +20,10 @@ data class Settings(
     val minConfidence: Confidence = Confidence.LOW,
     val intervalMin: Int = 5,
     val monitoring: Boolean = true,
+    /** On mobile data check every 15 minutes at most; on Wi-Fi as chosen above. */
+    val lessOnMobile: Boolean = false,
+    /** The user picked the language; the phone's own language no longer decides. */
+    val languageChosen: Boolean = false,
     val sort: Sort = Sort.SMART,
     /** Further places to be alerted about besides home and GPS (ids from places.tsv), e.g. work or school. */
     val watched: List<String> = emptyList(),
@@ -37,7 +41,9 @@ data class Settings(
     val xToken: String = "",
     val xDailyCap: Int = 100,
     val onboarded: Boolean = false,
-)
+) {
+    fun interval(metered: Boolean) = if (lessOnMobile && metered) maxOf(intervalMin, 15) else intervalMin
+}
 
 @Serializable
 data class Health(val ok: Boolean, val items: Int, val error: String?, val at: Long)
@@ -118,7 +124,10 @@ class Store internal constructor(private val dir: File) {
         _state.value = next; write(stateFile, json.encodeToString(next))
     }
     private fun trim(s: State): State {
-        val events = if (s.events.size <= MAX_EVENTS) s.events else s.events.sortedByDescending { it.lastReport }.take(MAX_EVENTS)
+        val events = if (s.events.size <= MAX_EVENTS) s.events else java.time.Instant.now().let { now ->
+            // What is over goes first, then what was reported longest ago.
+            s.events.sortedWith(compareBy<ProtestEvent> { it.status(now) >= Status.ENDED }.thenByDescending { it.lastReport }).take(MAX_EVENTS)
+        }
         return s.copy(events = events, scans = s.scans.takeLast(MAX_SCANS), memory = s.memory.copy(articles = s.memory.articles.entries.toList().takeLast(400).associate { it.toPair() }))
     }
 

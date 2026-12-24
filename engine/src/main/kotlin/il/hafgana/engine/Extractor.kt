@@ -471,6 +471,8 @@ object Extractor {
             // Cleaned-away lines ("more buses to the march on Saturday") may still hold the day.
             if (d == null && !ambiguous && clock != null && activist && lines.indices.none { dates(it, back) != null }) d = normal.split('\n').firstNotNullOfOrNull { date(it, posted, back, local.hour) }
             if (d == null && !ambiguous && (phase == Phase.LIVE || phase == Phase.CLOSED || clock != null && clock!!.start.atDate(posted) > local.toLocalDateTime().minusHours(3) && !upcoming.containsMatchIn(text))) d = posted
+            // A date far ahead is a misprint or a figure in the story, not something to wait for.
+            if (d != null && d!! > posted.plusDays(180)) return null
             if (phase == Phase.LIVE && d != null && d!! > posted) phase = Phase.SOON
             if (phase == Phase.LIVE && d != null && d!! < posted) { if (d == posted.minusDays(1) && local.hour < 4) d = posted else phase = Phase.OVER }
             if (d != null && clock != null && phase == Phase.OPEN && clock!!.start.atDate(d) > local.toLocalDateTime()) phase = Phase.SOON

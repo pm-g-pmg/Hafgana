@@ -38,9 +38,9 @@ object Diagnostics {
         val pm = c.getSystemService(PowerManager::class.java)
         fun min(ms: Long) = ((ms + 30_000) / 60_000).toInt()
         return HealthReport(
-            s.intervalMin, scans, scans.count { it.ok > 0 }, scans.count { !it.online },
+            s.interval(Net.metered(c)), scans, scans.count { it.ok > 0 }, scans.count { !it.online },
             gaps.sorted().getOrNull(gaps.size / 2)?.let(::min), if (gaps.isEmpty()) null else min(maxOf(gaps.max(), open)),
-            (gaps + open).count { it > 2 * s.intervalMin * 60_000L },
+            (gaps + open).count { it > 2 * s.interval(s.lessOnMobile) * 60_000L },
             s.monitoring, pm.isIgnoringBatteryOptimizations(c.packageName), Build.VERSION.SDK_INT < 31 || c.getSystemService(AlarmManager::class.java).canScheduleExactAlarms(),
             nm.areNotificationsEnabled(), nm.getNotificationChannel("events")?.importance != NotificationManager.IMPORTANCE_NONE,
             Net.online(c), pm.isPowerSaveMode,

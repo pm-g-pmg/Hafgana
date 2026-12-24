@@ -31,7 +31,7 @@ class XListener : NotificationListenerService() {
         // This method runs on the main thread, and the text comes from strangers.
         runCatching { worker.execute { runCatching {
             val posts = if (chat) Chats.posts(n.packageName, n.notification, System.currentTimeMillis()) else listOfNotNull(post(n.notification, n.postTime))
-            if (posts.isNotEmpty() && (application as App).scanner.ingest(posts, strict = chat)) { Notifier.alert(this, store); Widget.update(this) }
+            if (posts.isNotEmpty() && (application as App).scanner.ingest(posts, strict = true)) { Notifier.alert(this, store); Widget.update(this) }
         } } }
     }
 
@@ -50,6 +50,7 @@ class XListener : NotificationListenerService() {
             // Direct messages arrive through the same app: they are private and never looked at.
             if (n.category == Notification.CATEGORY_MESSAGE || x.containsKey(Notification.EXTRA_MESSAGES) || x.containsKey(Notification.EXTRA_CONVERSATION_TITLE) || n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return null
             val text = (x.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: x.getCharSequence(Notification.EXTRA_TEXT))?.toString()?.trim()
+                ?.let { Chats.clean(it.take(4000)) }
             if (text.isNullOrEmpty()) return null
             val who = x.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty().ifEmpty { "X" }
             // The notification holds no public link, so link to a search for its words.
