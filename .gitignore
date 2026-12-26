@@ -6,3 +6,7 @@ local.properties
 keystore.properties
 .kotlin/
 .claude/worktrees/
+docs/promo/frames/
+docs/promo/*.jpg
+docs/promo/*.wav
+docs/promo/*.mp4
