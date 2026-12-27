@@ -1,6 +1,11 @@
 <!doctype html><meta charset=utf-8><style>@font-face{font-family:R;font-weight:700;src:url(rubik_bold.ttf)}@font-face{font-family:R;font-weight:500;src:url(rubik_medium.ttf)}body{margin:0;background:#000}</style>
 <canvas id=c width=1080 height=1920></canvas><script>
 const W=1080,H=1920,c=document.getElementById('c'),g=c.getContext('2d');let I={};
+// film.html?en is the English film; the Hebrew text is the key.
+const EN=location.search=='?en',DIR=EN?1:-1,T=EN?{'בדרך הביתה…':'On the way home…','שוב הפגנה. שוב תקועים.':'Another protest.\nStuck again.','ביפ!':'BEEP!','נמאס לכם':'Sick of','מזה?':'this?',
+ 'רדאר הפגנות\nמראה איפה ההפגנה הבאה':'Hafgana Radar\nshows where the next protest is','איפה, מתי ולמה\nואיזה כביש נחסם':'Where, when and why\nand which road is blocked','הכול על המפה\nגם ליד הבית שלכם':'All on the map\nincluding near your home',
+ 'יודעים מראש.\nנוסעים בדרך אחרת.':'Know ahead.\nTake another road.','רדאר הפגנות':'Hafgana Radar','לדעת לפני שיוצאים':'Know before you go','בקרוב ב-Google Play':'Coming soon to Google Play','הסצנות והאירועים להמחשה בלבד':'Scenes and events are for illustration only'}:{},
+ tr=s=>{if(!EN)return s;if(!(s in T)&&/[א-ת]/.test(s))throw Error('Not translated: '+s);return T[s]||s};
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),P=(t,a,b)=>cl((t-a)/(b-a)),ez=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,out=x=>1-Math.pow(1-x,3),back=x=>{const k=1.6;return 1+(k+1)*Math.pow(x-1,3)+k*Math.pow(x-1,2)},L=(a,b,x)=>a+(b-a)*x;
 const rnd=n=>{const x=Math.sin(n*127.1+3.7)*43758.5453;return x-Math.floor(x)};
 const hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)),mix=(a,b,x)=>{a=hex(a);b=hex(b);return'rgb('+a.map((v,i)=>Math.round(L(v,b[i],x)))+')'};
@@ -10,7 +15,7 @@ function glow(x,y,r,col,a){const q=g.createRadialGradient(x,y,0,x,y,r);q.addColo
 const HZ=905,VX=560;                       // horizon and vanishing point
 const EY=430;                              // eye height factor: ground y = HZ+EY/z
 const px=(x,z)=>VX+x*430/z, py=z=>HZ+EY/z;
-function text(s,x,y,size,col='#fff',w=700,al='center'){g.font=`${w} ${size}px R`;g.textAlign=al;g.direction='rtl';g.textBaseline='middle';g.fillStyle=col;g.fillText(s,x,y)}
+function text(s,x,y,size,col='#fff',w=700,al='center',max=980){s=tr(s);g.font=`${w} ${size}px R`;const wide=g.measureText(s).width;if(wide>max)g.font=`${w} ${size*max/wide}px R`;g.textAlign=al;g.direction=EN?'ltr':'rtl';g.textBaseline='middle';g.fillStyle=col;g.fillText(s,x,y)}
 
 // n: 0 = late afternoon, 1 = night
 function sky(n){const q=g.createLinearGradient(0,0,0,HZ);q.addColorStop(0,mix('#2b5f86','#0a1428',n));q.addColorStop(.55,mix('#e79a78','#2a2f56',n));q.addColorStop(1,mix('#ffd59a','#8a4f63',n));g.fillStyle=q;g.fillRect(0,0,W,HZ+4);
@@ -73,7 +78,7 @@ function cabin(t,n,clock,mood,steer,tap){const dk=mix('#2a2730','#0b0c14',.3+.6*
  g.lineWidth=52;g.strokeStyle='#101218';g.beginPath();g.moveTo(-310,10);g.lineTo(310,10);g.stroke();g.fillStyle='#14161e';g.beginPath();g.arc(0,20,108,0,7);g.fill();g.fillStyle='#7be3cf';g.globalAlpha=.6;g.beginPath();g.arc(0,8,16,0,7);g.fill();g.globalAlpha=1;
  const sk=mix('#dba583','#80606a',n*.7),sl=mix('#1f7a80','#103f49',n*.6);for(const s of[-1,1]){g.save();g.translate(s*292,-136);g.rotate(s*.45);g.fillStyle=sl;rr(-60+s*46,52,120,330,46,sl);rr(-56,-44,112,132,50,sk);for(let i=0;i<4;i++){const u=s>0?Math.max(0,Math.sin(t*15-i*.9))*18*tap:0;rr(-62+(i%4)*31,-70-u,29,78,14,mix('#e3b08f','#8a6974',n*.7))}g.restore()}g.restore()}
 function shade(a){g.fillStyle=`rgba(6,16,24,${a})`;g.fillRect(0,0,W,H)}
-function cap(s,t,a,b,y,size=76){const u=out(P(t,a,a+.35))*(1-P(t,b-.25,b));if(u<=0)return;g.save();g.globalAlpha=u;g.translate(0,(1-u)*40);g.font=`700 ${size}px R`;const lines=s.split('\n'),w=Math.max(...lines.map(l=>g.measureText(l).width))+90,h=lines.length*size*1.24+44;rr(W/2-w/2,y-h/2,w,h,38,'rgba(8,38,44,.9)');lines.forEach((l,i)=>text(l,W/2,y+(i-(lines.length-1)/2)*size*1.24+4,size));g.restore()}
+function cap(s,t,a,b,y,size=76){s=tr(s);const u=out(P(t,a,a+.35))*(1-P(t,b-.25,b));if(u<=0)return;g.save();g.globalAlpha=u;g.translate(0,(1-u)*40);g.font=`700 ${size}px R`;const lines=s.split('\n'),w=Math.max(...lines.map(l=>g.measureText(l).width))+90,h=lines.length*size*1.24+44;rr(W/2-w/2,y-h/2,w,h,38,'rgba(8,38,44,.9)');lines.forEach((l,i)=>text(l,W/2,y+(i-(lines.length-1)/2)*size*1.24+4,size));g.restore()}
 function scene(t){ // 0..10.4
  // travelled distance: cruise, then brake to a stop at 4.2
  const v=15,br=3.0,T=1.25,d=t<br?v*t:t<br+T?v*br+v*(t-br)-v*(t-br)**2/(2*T):v*br+v*T/2, D=v*br+v*T/2;
@@ -99,19 +104,19 @@ function phone(t){ // local time 0..8.4: list, detail, map
  if(a<1)im(I.list,0);
  // the row that is tapped
  const cy=I.rowY,hl=P(t,1.5,1.8)*(1-a);if(hl>0){rr(X+44*k,Y+cy[0]*k,1112*k,(cy[1]-cy[0])*k,48*k);g.strokeStyle=`rgba(60,87,196,${hl})`;g.lineWidth=7;g.stroke()}
- if(a>0&&b<1)im(I.detail,-PW*(1-a));
- if(b>0){const z=1+1.15*ez(P(t,6.1,7.1));im(I.map,-PW*(1-b),z,.58,.62);if(b==1)for(let i=0;i<2;i++){const u=(t*.8+i*.5)%1;const x=X+PW*.58,y=Y+PH*(.62+(.637-.62)*z);g.strokeStyle=`rgba(60,87,196,${.8*(1-u)})`;g.lineWidth=8;g.beginPath();g.arc(x,y,40+u*170,0,7);g.stroke()}}
+ if(a>0&&b<1)im(I.detail,DIR*PW*(1-a));
+ if(b>0){const z=1+1.15*ez(P(t,6.1,7.1));im(I.map,DIR*PW*(1-b),z,.58,.62);if(b==1)for(let i=0;i<2;i++){const u=(t*.8+i*.5)%1;const x=X+PW*.58,y=Y+PH*(.62+(.637-.62)*z);g.strokeStyle=`rgba(60,87,196,${.8*(1-u)})`;g.lineWidth=8;g.beginPath();g.arc(x,y,40+u*170,0,7);g.stroke()}}
  g.restore();
  const tp=P(t,2.45,3.0);if(tp>0&&tp<1){const x=X+PW*.45,y=Y+(cy[0]+cy[1])/2*k;g.fillStyle=`rgba(13,86,96,${.45*(1-tp)})`;g.beginPath();g.arc(x,y,24+90*tp,0,7);g.fill();g.fillStyle=`rgba(255,255,255,${.9*(1-tp)})`;g.beginPath();g.arc(x,y,24,0,7);g.fill()}
  g.restore()}
-function head(s,t,a,b){const u=out(P(t,a,a+.35))*(1-P(t,b-.22,b));if(u<=0)return;g.save();g.globalAlpha=u;g.translate((1-u)*60,0);const l=s.split('\n');l.forEach((x,i)=>text(x,W/2,205+(i-(l.length-1)/2)*104,i&&l.length>1?70:88,i&&l.length>1?'#7be3cf':'#fff'));g.restore()}
+function head(s,t,a,b){s=tr(s);const u=out(P(t,a,a+.35))*(1-P(t,b-.22,b));if(u<=0)return;g.save();g.globalAlpha=u;g.translate((u-1)*DIR*60,0);const l=s.split('\n');l.forEach((x,i)=>text(x,W/2,205+(i-(l.length-1)/2)*104,i&&l.length>1?70:88,i&&l.length>1?'#7be3cf':'#fff'));g.restore()}
 function app(t){radar(t);phone(t);head('רדאר הפגנות\nמראה איפה ההפגנה הבאה',t,.3,3.1);head('איפה, מתי ולמה\nואיזה כביש נחסם',t,3.15,5.7);head('הכול על המפה\nגם ליד הבית שלכם',t,5.75,8.6)}
 function end(t){radar(t+3);const s=back(P(t,.05,.55));g.save();g.translate(W/2,700);g.scale(s,s);g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=60;g.shadowOffsetY=24;rr(-190,-190,380,380,88,'#0c3f46');g.shadowColor='transparent';g.drawImage(I.logo,-190,-190,380,380);g.strokeStyle='rgba(123,227,207,.45)';g.lineWidth=4;g.beginPath();g.roundRect(-190,-190,380,380,88);g.stroke();g.restore();const f=(a,y,s,z,c,w)=>{const u=out(P(t,a,a+.4));g.save();g.globalAlpha=u;text(s,W/2,y+(1-u)*40,z,c,w);g.restore()};
- f(.35,1020,'רדאר הפגנות',136);f(.6,1150,'לדעת לפני שיוצאים',72,'#b5d3d1',500);const u=back(P(t,1,1.45));if(u>0){g.save();g.translate(W/2,1345);g.scale(u,u);rr(-345,-68,690,136,68,'#7be3cf');text('בקרוב ב-Google Play',0,5,64,'#06282d');g.restore()}f(1.4,1790,'הסצנות והאירועים להמחשה בלבד',34,'rgba(181,211,209,.8)',500)}
+ f(.35,1020,'רדאר הפגנות',136);f(.6,1150,'לדעת לפני שיוצאים',72,'#b5d3d1',500);const u=back(P(t,1,1.45));if(u>0){g.save();g.translate(W/2,1345);g.scale(u,u);rr(-345,-68,690,136,68,'#7be3cf');text('בקרוב ב-Google Play',0,5,64,'#06282d',700,'center',610);g.restore()}f(1.4,1790,'הסצנות והאירועים להמחשה בלבד',34,'rgba(181,211,209,.8)',500)}
 const DUR=26;
 function render(t){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.clearRect(0,0,W,H);
  const wipe=(at,fa,fb,ta,tb)=>{const u=ez(P(t,at-.25,at+.25));if(u<1)fa(ta);if(u>0){g.save();g.beginPath();g.arc(W/2,1010,u*1450,0,7);g.clip();fb(tb);g.restore()}};
  if(t<10)scene(t);else if(t<10.5)wipe(10.25,scene,app,t,t-10);else if(t<18.4)app(t-10);else if(t<18.9)wipe(18.65,app,clear,t-10,t-18.4);else if(t<21.8)clear(t-18.4);else if(t<22.3)wipe(22.05,clear,end,t-18.4,t-21.8);else end(t-21.8)}
-async function init(){await Promise.all([700,500].map(w=>document.fonts.load(w+' 50px R','שלום')));const im=s=>new Promise((r,j)=>{const i=new Image;i.onload=()=>r(i);i.onerror=j;i.src=s});for(const[k,s]of Object.entries({list:'promo_list.png',detail:'promo_detail.png',map:'promo_map.png'}))I[k]=await im(s);const L0=await im('logo.svg');const q=document.createElement('canvas');q.width=q.height=760;q.getContext('2d').drawImage(L0,0,0,760,760);I.logo=q;I.rowY=window.ROW||[1570,1978]}
+async function init(){await Promise.all([700,500].map(w=>document.fonts.load(w+' 50px R','שלום')));const im=s=>new Promise((r,j)=>{const i=new Image;i.onload=()=>r(i);i.onerror=j;i.src=s});for(const[k,s]of Object.entries({list:'list',detail:'detail',map:'map'}))I[k]=await im(`promo_${EN?'en_':''}${s}.png`);const L0=await im('logo.svg');const q=document.createElement('canvas');q.width=q.height=760;q.getContext('2d').drawImage(L0,0,0,760,760);I.logo=q;I.rowY=EN?[1570,2045]:[1570,1978]}
 function frame(t){render(t);return c.toDataURL('image/jpeg',.93).slice(23)}
 </script>
