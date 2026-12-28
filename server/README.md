@@ -32,7 +32,15 @@ Only places of protests are sent to TomTom, nothing about users. Readings are ke
 A reading made mostly from past weeks is reported as "not enough live data", never as moving traffic. Read TomTom's terms before giving the address to other people.
 
 ## Address search
-The app's "Where are you driving?" looks up addresses through the server, with the same `TOMTOM_KEY`. In the TomTom dashboard the key must have the **Search API** switched on besides the Traffic API; until then the app offers cities, junctions and squares only. `/traffic` shows whether TomTom accepts the key.
+The app's "Where are you driving?" looks up addresses and names of places through the server, with the same `TOMTOM_KEY`. In the TomTom dashboard the key needs three products:
+
+| Product | Used for | Free a month (28 Dec 2026) | Limit a day | At most a month |
+|---|---|---|---|---|
+| Traffic Flow | roads at protests | 20,000 | `TOMTOM_DAILY_CAP` 600 | 18,600 |
+| Geocoding API | every address, asked first | 20,000 | `GEOCODING_DAILY_CAP` 600 | 18,600 |
+| Search API | names of places ("קניון עזריאלי") and unfinished words, only when Geocoding has nothing that fits | 2,500 | `SEARCH_DAILY_CAP` 80 | 2,480 |
+
+When the Search limit is reached, addresses still work and places such as malls are missing until the next day (UTC). When both are used up the app says so and offers cities. `/traffic` shows today's requests of each and whether TomTom refuses the key for one of them. A product that was just switched on can take some minutes; after a refusal the server waits two minutes before it asks again.
 What people type is not printed or written to disk. The last answers stay in memory for 15 minutes.
 
 ## Settings (environment variables)
@@ -42,9 +50,10 @@ What people type is not printed or written to disk. The last answers stay in mem
 | `X_TOKEN` | empty | Bearer token of the X API. Empty = X is not used and nothing is paid |
 | `X_DAILY_CAP` | 300 | Most X posts paid for per day (Israel time). Half is kept until after 16:00 |
 | `X_ACCOUNTS` | empty | X names, separated by commas, whose protest posts are all read; everybody else's only if they say where or when |
-| `TOMTOM_KEY` | empty | Key of the TomTom Traffic API. Empty = no traffic |
+| `TOMTOM_KEY` | empty | Key of TomTom for Traffic, Geocoding and Search. Empty = no traffic and no address search |
 | `TOMTOM_DAILY_CAP` | 600 | Most requests to TomTom per day (UTC): at most 18,600 a month, below the free allowance of about 20,000 for Traffic Flow. Raise it only if you accept paid use. The count is kept in memory and starts again when the server restarts |
-| `GEOCODING_DAILY_CAP` | 500 | Most address searches at TomTom per day (UTC). TomTom's price list names about 5,000 free Search requests a month; 500 every day would be 15,500, so set 150 to be sure to stay below it. When it is reached the app says so and offers cities. Starts again when the server restarts |
+| `GEOCODING_DAILY_CAP` | 600 | Most requests to TomTom's Geocoding API per day (UTC), see above. Starts again when the server restarts |
+| `SEARCH_DAILY_CAP` | 80 | The same for the Search API |
 | `TRAFFIC_SURVEY` | empty | `1` = look at every junction once at the start (about 140 requests) |
 | `SCAN_SECONDS` / `FULL_SECONDS` | 60 / 300 | Rhythm of the direct sources / with Google News |
 | `DATA_DIR`, `PORT` | `/data`, 8080 | |
@@ -55,7 +64,7 @@ At most 2,000 phones at once, and 500 from one internet address, because mobile 
 ## Interface
 - `GET /v1/events?rev=R&wait=S` (header `X-Key`): the list as JSON as soon as it differs from version `R`, or 204 after `S` seconds (at most 300). `X-Age` = seconds since the last check.
 - `GET /v1/traffic` (header `X-Key`): readings by place. `GET /traffic?code=…`: the same as a page for the owner.
-- `POST /v1/geocode` (header `X-Key`, body: the typed text): suggestions with `label`, `lat`, `lon`, `precision`. 429 = used up for today, 503 = not available.
+- `POST /v1/geocode` (header `X-Key`, body: the typed text): suggestions with `label`, `lat`, `lon`, `precision`. A place such as a mall has the precision `HOUSE`. 429 = used up for today, 503 = not available.
 - `GET /health`: 200 while checks succeed, 503 if none did for 15 minutes. Suitable for a free uptime monitor.
 
 X's developer terms limit passing posts on to others. Read them before giving the address of a server with an X key to other people.

@@ -13,10 +13,12 @@ services:
         sync: false
       - key: TOMTOM_KEY
         sync: false
-      # Below the free monthly allowance of TomTom, see server/README.md
+      # Below the free monthly allowances of TomTom, see server/README.md
       - key: TOMTOM_DAILY_CAP
         value: "600"
       - key: GEOCODING_DAILY_CAP
-        value: "500"
+        value: "600"
+      - key: SEARCH_DAILY_CAP
+        value: "80"
       - key: X_DAILY_CAP
         value: "300"

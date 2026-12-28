@@ -24,8 +24,8 @@ fun main() {
     val store = FileStore(data, x)
     // 600 a day stays below 20,000 a month, the free allowance of TomTom's Traffic Flow.
     val traffic = TrafficWatch(env["TOMTOM_KEY"].orEmpty().trim(), number("TOMTOM_DAILY_CAP", 600, 0..200_000))
-    // TomTom lists about 5,000 free searches a month, which 500 a day can exceed; see server/README.md.
-    val geocoder = Geocoder(env["TOMTOM_KEY"].orEmpty().trim(), number("GEOCODING_DAILY_CAP", 500, 0..200_000))
+    // Free at TomTom: 20,000 Geocoding and 2,500 Search requests a month; see server/README.md.
+    val geocoder = Geocoder(env["TOMTOM_KEY"].orEmpty().trim(), number("GEOCODING_DAILY_CAP", 600, 0..200_000), number("SEARCH_DAILY_CAP", 80, 0..200_000))
     val hub = Hub(env["ACCESS_KEY"].orEmpty().trim(), traffic = traffic, geocoder = geocoder)
     hub.publish(store.state.value)
     val port = hub.start(number("PORT", 8080, 1..65_535))
