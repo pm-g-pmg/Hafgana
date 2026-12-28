@@ -24,7 +24,9 @@ fun main() {
     val store = FileStore(data, x)
     // 600 a day stays below 20,000 a month, the free allowance of TomTom's Traffic Flow.
     val traffic = TrafficWatch(env["TOMTOM_KEY"].orEmpty().trim(), number("TOMTOM_DAILY_CAP", 600, 0..200_000))
-    val hub = Hub(env["ACCESS_KEY"].orEmpty().trim(), traffic = traffic)
+    // TomTom lists about 5,000 free searches a month, which 500 a day can exceed; see server/README.md.
+    val geocoder = Geocoder(env["TOMTOM_KEY"].orEmpty().trim(), number("GEOCODING_DAILY_CAP", 500, 0..200_000))
+    val hub = Hub(env["ACCESS_KEY"].orEmpty().trim(), traffic = traffic, geocoder = geocoder)
     hub.publish(store.state.value)
     val port = hub.start(number("PORT", 8080, 1..65_535))
     val quick = number("SCAN_SECONDS", 60, 30..900) * 1000L; val full = maxOf(quick, number("FULL_SECONDS", 300, 300..3600) * 1000L)
@@ -49,7 +51,7 @@ fun main() {
             // One bad round must not end the service.
             try {
                 val r = withTimeoutOrNull(600_000) { scanner.scan(quick = !wide) }
-                hub.publish(store.state.value)
+                hub.publish(store.state.value); geocoder.forget()
                 val now = Instant.now(); val live = store.state.value.events.count { it.status(now) == Status.LIVE }; val soon = store.state.value.events.count { it.status(now) == Status.UPCOMING }
                 if (wide || r == null || r.failed > 0 || r.offline) println("$now ${if (wide) "full" else "quick"}: ${r?.let { if (it.offline) "no connection" else "${it.ok} ok, ${it.failed} failed" } ?: "too slow"}; $live live, $soon upcoming; ${hub.waiting} phones; X ${store.state.value.xCount}")
                 if (!store.save()) println("Could not write to $data")

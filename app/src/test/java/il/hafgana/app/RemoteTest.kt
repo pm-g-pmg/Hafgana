@@ -65,6 +65,17 @@ class RemoteTest {
         } finally { standardServer = "" }
     }
 
+    @Test fun addressesAreAskedForAndNotKept() {
+        fun find(q: String) = runBlocking { Remote(store).addresses(q) }
+        val before = store.settings.value to store.state.value
+        server.enqueue(MockResponse().setBody("""{"places":[{"label":"Herzl 5, Haifa","lat":32.81,"lon":34.99,"precision":"HOUSE"},{"label":"Paris","lat":48.0,"lon":2.0}]}"""))
+        assertEquals(Remote.Found.Places(listOf(Address("Herzl 5, Haifa", 32.81, 34.99, Precision.HOUSE))), find(" הרצל 5 "))
+        val r = server.takeRequest(); assertEquals("POST", r.method); assertEquals("/v1/geocode", r.path); assertEquals("הרצל 5", r.body.readUtf8()); assertEquals("s", r.getHeader("X-Key"))
+        server.enqueue(MockResponse().setResponseCode(429)); assertEquals(Remote.Found.Full, find("abc")); for (c in listOf(404, 503)) { server.enqueue(MockResponse().setResponseCode(c)); assertEquals(Remote.Found.Failed, find("abc")) }
+        server.enqueue(MockResponse().setBody("<html>")); assertEquals(Remote.Found.Failed, find("abc")); assertEquals("nothing is saved", before, store.settings.value to store.state.value)
+        store.edit { it.copy(serverUrl = "") }; assertEquals(Remote.Found.Failed, find("abc"))
+    }
+
     @Test fun failuresKeepTheList() {
         server.enqueue(list("r1", event("e"))); fetch()
         for ((a, why) in listOf(MockResponse().setResponseCode(401) to "Wrong access code", MockResponse().setResponseCode(503) to "Server is starting", MockResponse().setBody("<html>hello") to "Not a Hafgana Radar server",

@@ -4,6 +4,7 @@ import il.hafgana.app.*
 import il.hafgana.engine.*
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import java.nio.file.Files
 import java.time.Instant
@@ -45,6 +46,12 @@ class ServerTest {
         val all = (1..200).map { pool.submit<Int> { get(p, "/v1/events?rev=$rev&wait=10", "X-Forwarded-For" to "5.5.5.5").use { it.code } } }
         val end = System.nanoTime() + 9_000_000_000; while (h.waiting < 200 && System.nanoTime() < end) Thread.sleep(20)
         assertEquals(200, h.waiting); h.publish(state("a", "b")); assertTrue(all.all { it.get(10, TimeUnit.SECONDS) == 200 })
+    }
+
+    @Test fun addressesAreAskedForInTheBodyOnly() {
+        val p = Hub("geheim").also { hubs += it }.start(0)
+        fun post(text: String, vararg h: Pair<String, String>) = http.newCall(Request.Builder().url("http://localhost:$p/v1/geocode").post(text.toRequestBody()).apply { h.forEach { header(it.first, it.second) } }.build()).execute().use { it.code }
+        assertEquals(405, get(p, "/v1/geocode?q=herzl", "X-Key" to "geheim").code, "hosts log addresses of requests"); assertEquals(401, post("herzl")); assertEquals(413, post("x".repeat(1001), "X-Key" to "geheim")); assertEquals(503, post("herzl", "X-Key" to "geheim"), "no key for TomTom")
     }
 
     @Test fun aWaitEndsWithNothingNew() { val (h, p) = hub(); h.publish(state("a")); val rev = JSON.decodeFromString<Snapshot>(get(p, "/v1/events").body!!.string()).rev; val t = System.nanoTime(); assertEquals(204, get(p, "/v1/events?rev=$rev&wait=1").code); assertTrue(System.nanoTime() - t > 900_000_000) }

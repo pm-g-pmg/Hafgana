@@ -11,7 +11,7 @@ android {
     compileSdk = 36
     buildToolsVersion = "36.0.0"
     // Every upload to Google Play needs a higher versionCode than the one before. On Play so far: 5 (2.2).
-    defaultConfig { applicationId = "il.hafgana.radar"; minSdk = 26; targetSdk = 36; versionCode = 6; versionName = "2.3" }
+    defaultConfig { applicationId = "il.hafgana.radar"; minSdk = 26; targetSdk = 36; versionCode = 7; versionName = "2.4" }
     signingConfigs {
         if (keys.isNotEmpty()) create("release") {
             storeFile = rootProject.file(keys.getProperty("storeFile")); storePassword = keys.getProperty("storePassword")

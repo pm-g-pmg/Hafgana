@@ -21,7 +21,7 @@ import kotlin.concurrent.withLock
  * The phone sends no place and no identity: choosing what is near is done there.
  * Mobile networks put many customers behind one address, so the limit per address only stops a single caller from taking every connection.
  */
-class Hub(private val key: String = "", private val maxPhones: Int = 2_000, private val perAddress: Int = 500, private val traffic: TrafficWatch? = null, private val clock: () -> Long = System::currentTimeMillis) {
+class Hub(private val key: String = "", private val maxPhones: Int = 2_000, private val perAddress: Int = 500, private val traffic: TrafficWatch? = null, private val geocoder: Geocoder? = null, private val clock: () -> Long = System::currentTimeMillis) {
     private class Ready(val rev: String, val json: ByteArray, val gz: ByteArray)
     private val lock = ReentrantLock()
     private val changed = lock.newCondition()
@@ -55,6 +55,7 @@ class Hub(private val key: String = "", private val maxPhones: Int = 2_000, priv
 
     private fun handle(x: HttpExchange) {
         x.responseHeaders["Cache-Control"] = "no-store"
+        if (x.requestURI.path == "/v1/geocode") return geocode(x)
         if (x.requestMethod != "GET" && x.requestMethod != "HEAD") return text(x, 405, "GET only")
         when (x.requestURI.path) {
             "/v1/events" -> events(x)
@@ -69,6 +70,19 @@ class Hub(private val key: String = "", private val maxPhones: Int = 2_000, priv
 
     private fun allowed(code: String?) = key.isEmpty() || MessageDigest.isEqual(key.encodeToByteArray(), code.orEmpty().encodeToByteArray())
 
+    /** The text comes in the body, not in the address, because hosts and proxies keep the addresses of requests in their logs. */
+    private fun geocode(x: HttpExchange) {
+        if (x.requestMethod != "POST") return text(x, 405, "POST only")
+        if (!allowed(x.requestHeaders.getFirst("X-Key"))) return text(x, 401, "Wrong access code")
+        val body = x.requestBody.readNBytes(1001)
+        if (body.size > 1000) return text(x, 413, "Too long")
+        when (val a = geocoder?.find(body.decodeToString()) ?: Geocoder.Answer.Unavailable) {
+            is Geocoder.Answer.Found -> { x.responseHeaders["Content-Type"] = "application/json; charset=utf-8"; send(x, 200, JSON.encodeToString(AddressList(a.places)).encodeToByteArray()) }
+            Geocoder.Answer.Full -> text(x, 429, "Address search is used up for today")
+            Geocoder.Answer.Unavailable -> text(x, 503, "Address search is not available")
+        }
+    }
+
     /** For the owner: what TomTom says at every protest, with a link to Waze at the same spot to compare by eye. */
     private fun page(x: HttpExchange) {
         val code = x.requestURI.rawQuery.orEmpty().split('&').firstOrNull { it.startsWith("code=") }?.let { runCatching { java.net.URLDecoder.decode(it.drop(5), "UTF-8") }.getOrNull() }
@@ -77,7 +91,7 @@ class Hub(private val key: String = "", private val maxPhones: Int = 2_000, priv
         val rows = t.list().entries.joinToString("") { (id, r) -> val p = Places[id]!!
             "<tr><td>${p.en}</td><td>${r.flow}</td><td>${if (r.flow == Flow.UNSURE || r.flow == Flow.CLOSED) "" else "${r.kmh} of ${r.clear} km/h"}</td><td>${r.age / 60} min ago</td><td><a href=\"https://www.waze.com/live-map/directions?latlng=${p.lat}%2C${p.lon}\" rel=\"noreferrer\">Waze</a></td></tr>" }
         x.responseHeaders["Content-Type"] = "text/html; charset=utf-8"
-        send(x, 200, ("<!doctype html><meta name=viewport content=\"width=device-width\"><title>Traffic</title><style>body{font:16px sans-serif;margin:20px}td{padding:6px 12px 6px 0}</style><h1>Traffic at live protests</h1><p>${t.summary()}</p>" +
+        send(x, 200, ("<!doctype html><meta name=viewport content=\"width=device-width\"><title>Traffic</title><style>body{font:16px sans-serif;margin:20px}td{padding:6px 12px 6px 0}</style><h1>Traffic at live protests</h1><p>${t.summary()}</p>" + (geocoder?.let { "<p>${it.summary()}</p>" } ?: "") +
             (t.survey?.let { "<p>Survey: $it</p>" } ?: "") + (if (rows.isEmpty()) "<p>No live protest at a known junction or square right now.</p>" else "<table>$rows</table>") + "<p>Data: TomTom</p>").encodeToByteArray())
     }
 

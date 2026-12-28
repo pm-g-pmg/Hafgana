@@ -149,8 +149,8 @@ private fun CheckingGroup(store: Store, s: Settings) = Group(R.drawable.ic_refre
 @Composable
 internal fun ServerGroup(store: Store, s: Settings) = Group(R.drawable.ic_megaphone, t("Server", "שרת")) {
     val c = LocalContext.current; val he = LocalHe.current; val st by store.state.collectAsState(); val sv = st.server
-    Note(t("The server of Hafgana Radar reads the sources every minute and sends news to this phone at once, which saves battery and data. Your places and location are not sent to it. If it does not answer, this phone checks by itself. You can use a server of your own instead.",
-        "השרת של רדאר הפגנות קורא את המקורות בכל דקה ושולח חדשות לטלפון מיד, וכך נחסכים סוללה ונתונים. המקומות והמיקום שלך אינם נשלחים אליו. אם אינו עונה, הטלפון בודק בעצמו. אפשר להשתמש במקומו בשרת משלך."))
+    Note(t("The server of Hafgana Radar reads the sources every minute and sends news to this phone at once, which saves battery and data. Your places and location are not sent to it, only what you type in the address search. If it does not answer, this phone checks by itself. You can use a server of your own instead.",
+        "השרת של רדאר הפגנות קורא את המקורות בכל דקה ושולח חדשות לטלפון מיד, וכך נחסכים סוללה ונתונים. המקומות והמיקום שלך אינם נשלחים אליו, אלא רק מה שמוקלד בחיפוש הכתובות. אם אינו עונה, הטלפון בודק בעצמו. אפשר להשתמש במקומו בשרת משלך."))
     val used = Remote.address(s.server)
     if (used != null) Row(Modifier.padding(vertical = 6.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         val good = sv.url == used && sv.contactAt > 0 && sv.error == null; val waiting = sv.url != used || sv.contactAt == 0L && sv.error == null

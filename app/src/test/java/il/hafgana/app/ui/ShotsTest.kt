@@ -146,13 +146,25 @@ class ShotsTest {
     }
     @Test fun theWayToADestination() {
         var he by mutableStateOf(false); var to by mutableStateOf("jerusalem"); val b = Places["bnei_brak"]!!
-        rule.setContent { HafganaTheme(he) { CompositionLocalProvider(LocalTraffic provides roads()) { TripResult(Sample.several, Settings(homeCity = "bnei_brak"), Here(b.lat, b.lon), Places[to]!!, Sample.now, {}, {}, {}) } } }
+        rule.setContent { HafganaTheme(he) { CompositionLocalProvider(LocalTraffic provides roads()) { TripResult(Sample.several, Settings(homeCity = "bnei_brak"), Here(b.lat, b.lon), goal(Places[to]!!, he), Sample.now, {}, {}, {}) } } }
         rule.onNodeWithText("may be on your way", substring = true).assertExists(); rule.onNodeWithText("Drive with Waze").performClick(); shot("trip_en")
         val i = shadowOf(rule.activity.application).nextStartedActivity; Assert.assertEquals("https://waze.com/ul?ll=${Places[to]!!.lat},${Places[to]!!.lon}&navigate=yes", i.dataString)
         he = true; rule.waitForIdle(); shot("trip_he"); he = false; to = "eilat"; rule.waitForIdle(); shot("trip_far")
     }
     @Test fun theDestinationIsAskedFor() {
         show(Sample.several); rule.onNodeWithText("Where are you driving?").performScrollTo().performClick(); rule.waitForIdle(); rule.onNodeWithText("Abu Ghosh").performClick(); rule.waitForIdle(); rule.onNodeWithText("To Abu Ghosh").assertExists()
+    }
+    @Test fun anAddressCanBeTheDestination() {
+        var he by mutableStateOf(false); val asked = mutableListOf<String>(); var answer: Remote.Found = Remote.Found.Places(listOf(Address("Herzl 5, Haifa", 32.8101, 34.9989, Precision.HOUSE), Address("Herzl, Tel Aviv", 32.06, 34.77, Precision.STREET)))
+        val b = Places["bnei_brak"]!!; val find: suspend (String) -> Remote.Found = { asked += it; answer }
+        rule.mainClock.autoAdvance = true
+        rule.setContent { HafganaTheme(he) { CompositionLocalProvider(LocalTraffic provides roads()) { TripDialog(Sample.several, Settings(homeCity = "bnei_brak"), Here(b.lat, b.lon), Sample.now, find, {}, {}, {}) } } }
+        val field = rule.onNode(hasSetTextAction()); field.performTextInput("He"); rule.mainClock.advanceTimeBy(2 * PAUSE); rule.waitForIdle(); Assert.assertEquals(emptyList<String>(), asked)
+        field.performTextInput("rzl 5"); rule.mainClock.advanceTimeBy(2 * PAUSE); rule.waitForIdle(); Assert.assertEquals(listOf("Herzl 5"), asked); rule.onNodeWithText("Street, without a house number").assertExists(); shot("address_en")
+        rule.onNodeWithText("Herzl 5, Haifa").performClick(); rule.waitForIdle(); rule.onNodeWithText("To Herzl 5, Haifa").assertExists(); rule.onNodeWithText("Drive with Waze").performClick()
+        Assert.assertEquals("https://waze.com/ul?ll=32.8101,34.9989&navigate=yes", shadowOf(rule.activity.application).nextStartedActivity.dataString)
+        answer = Remote.Found.Full; he = true; rule.waitForIdle(); rule.onNodeWithContentDescription("יעד אחר").performClick(); rule.waitForIdle(); rule.onNode(hasSetTextAction()).performTextInput("הרצל 5"); rule.mainClock.advanceTimeBy(2 * PAUSE); rule.waitForIdle()
+        rule.onNodeWithText("הגיע למגבלה", substring = true).assertExists(); shot("address_he")
     }
     @Test fun jamsNearbyComeFirst() {
         val l = listOf(Sample.several[3], Sample.geha); val here = Here(32.084, 34.834)

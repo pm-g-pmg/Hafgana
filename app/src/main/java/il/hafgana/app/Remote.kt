@@ -7,13 +7,18 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.*
 import okhttp3.*
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 import java.time.Instant
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** Reads the list from the server. Nothing about the user is sent: no place, no settings, only the version of the list held here. */
+/**
+ * Reads the list from the server. Nothing about the user is sent with it: no place, no settings, only the version of the list held here.
+ * The one exception is [addresses], which sends the text typed into the address search. It is not kept or logged here.
+ */
 class Remote(private val store: Store, private val clock: () -> Long = System::currentTimeMillis) {
     private val http = OkHttpClient.Builder().connectTimeout(12, TimeUnit.SECONDS).build()
     private val once = Mutex()
@@ -54,13 +59,29 @@ class Remote(private val store: Store, private val clock: () -> Long = System::c
         } catch (e: IOException) { null }
     }
 
+    sealed interface Found {
+        data class Places(val list: List<Address>) : Found
+        /** The searches of today are used up. */
+        data object Full : Found
+        data object Failed : Found
+    }
+    /** Suggestions for a typed address. It travels in the body, because the addresses of requests end up in the logs of hosts. */
+    suspend fun addresses(text: String): Found {
+        val s = store.settings.value; val base = address(s.server) ?: return Found.Failed
+        return try {
+            withContext(Dispatchers.IO) { ask("$base/v1/geocode", s.serverCode, 0, text.trim().take(100).toRequestBody("text/plain; charset=utf-8".toMediaType())) { res ->
+                Found.Places(json.decodeFromString<AddressList>(Scanner.capped(res.body!!.byteStream()).decodeToString()).places.filter { it.lat in 29.0..34.0 && it.lon in 34.0..36.5 && it.label.isNotBlank() }.take(8).map { it.copy(label = it.label.take(120)) })
+            } }
+        } catch (e: IOException) { if (e is HttpError && e.code == 429) Found.Full else Found.Failed }
+    }
+
     private suspend fun get(url: String, key: String, wait: Int): Pair<Snapshot?, Long> = ask(url, key, wait) { res ->
         val at = res.header("X-Age")?.toLongOrNull() ?.takeIf { it >= 0 } ?: throw BadAnswer("Not a Hafgana Radar server")
         (if (res.code == 204) null else read(Scanner.capped(res.body!!.byteStream()).decodeToString())) to at
     }
-    private suspend fun <T> ask(url: String, key: String, wait: Int, read: (Response) -> T): T = suspendCancellableCoroutine { k ->
+    private suspend fun <T> ask(url: String, key: String, wait: Int, body: RequestBody? = null, read: (Response) -> T): T = suspendCancellableCoroutine { k ->
         val call = http.newBuilder().readTimeout(wait + 20L, TimeUnit.SECONDS).callTimeout(wait + 40L, TimeUnit.SECONDS).build()
-            .newCall(Request.Builder().url(url).header("User-Agent", "HafganaRadar").apply { if (key.isNotEmpty()) header("X-Key", key) }.build())
+            .newCall(Request.Builder().url(url).header("User-Agent", "HafganaRadar").apply { if (key.isNotEmpty()) header("X-Key", key); if (body != null) post(body) }.build())
         k.invokeOnCancellation { call.cancel() }
         call.enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) = k.resumeWithException(e)

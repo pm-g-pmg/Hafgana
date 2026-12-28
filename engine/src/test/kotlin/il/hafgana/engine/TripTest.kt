@@ -18,5 +18,11 @@ class TripTest {
         assertEquals(emptyList(), way("tel_aviv", "haifa", e("chords_bridge"), e("beer_sheva")))
     }
     @Test fun onlyNowOrSoon() = assertEquals(listOf("kaplan"), way("tel_aviv", "jerusalem", e("kaplan", 60), e("chords_bridge", 300), e(null), e(Places.NATIONWIDE), e("geha", cancelled = true)).distinct())
+    @Test fun anAddressAlsoCountsWhatIsAroundIt() {
+        // A short drive that ends in the north of Tel Aviv, away from the point that stands for the whole town.
+        val from = Here(32.125, 34.800); val to = Here(32.120, 34.805); val l = listOf(e("tel_aviv"), e("jerusalem"), e("horev"))
+        assertEquals(listOf("tel_aviv"), Trip.onTheWay(l, from, to, now, true).map { it.placeId }); assertEquals(emptyList(), Trip.onTheWay(l, from, to, now, false))
+        val k = Places["kaplan"]!!; assertEquals(listOf("kaplan"), Trip.onTheWay(listOf(e("kaplan")), from, Here(k.lat + .02, k.lon), now, true).map { it.placeId })
+    }
     @Test fun nowhereToGo() { assertEquals(listOf("kaplan"), way("kaplan", "kaplan", e("kaplan"), e("horev"))) }
 }

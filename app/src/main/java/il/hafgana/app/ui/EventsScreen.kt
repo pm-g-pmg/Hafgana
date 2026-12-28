@@ -95,7 +95,7 @@ fun EventsScreen(store: Store, st: State, s: Settings, now: Instant, online: Boo
         }
     }
     if (sheet) FilterSheet(filters, here != null, radius, { f -> st.events.count { (f.ended || it.status(now) < Status.ENDED) && f.matches(it, here, radius) } }, setFilters) { sheet = false }
-    if (trip) TripDialog(st.events, s, here, now, { trip = false }, { trip = false; picking = true }) { trip = false; open(it) }
+    if (trip) TripDialog(st.events, s, here, now, remember(store) { Remote(store) }::addresses, { trip = false }, { trip = false; picking = true }) { trip = false; open(it) }
     if (picking) PlacePicker(t("Home city", "עיר מגורים"), setOfNotNull(s.homeCity), false, { picking = false }) { id -> store.edit { it.copy(homeCity = id) }; picking = false }
 }
 

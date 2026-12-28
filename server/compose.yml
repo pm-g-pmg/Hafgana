@@ -11,6 +11,7 @@ services:
       X_ACCOUNTS: ${X_ACCOUNTS:-}
       TOMTOM_KEY: ${TOMTOM_KEY:-}
       TOMTOM_DAILY_CAP: ${TOMTOM_DAILY_CAP:-600}
+      GEOCODING_DAILY_CAP: ${GEOCODING_DAILY_CAP:-500}
   # Gets and renews the https certificate by itself.
   web:
     image: caddy:2

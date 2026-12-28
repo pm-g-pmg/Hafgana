@@ -34,7 +34,7 @@ fun PlacePicker(title: String, chosen: Set<String>, many: Boolean, close: () -> 
     Dialog(close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)) { PlaceList(title, chosen, many, close, pick = pick) }
 
 @Composable
-internal fun PlaceList(title: String, chosen: Set<String>, many: Boolean, close: () -> Unit, all: List<Place> = Places.cities, hint: String = t("Search city", "חיפוש עיר"), other: ((String) -> Unit)? = null, pick: (String) -> Unit) {
+internal fun PlaceList(title: String, chosen: Set<String>, many: Boolean, close: () -> Unit, all: List<Place> = Places.cities, hint: String = t("Search city", "חיפוש עיר"), other: ((String) -> Unit)? = null, more: (@Composable (String) -> Unit)? = null, pick: (String) -> Unit) {
     val he = LocalHe.current; var q by rememberSaveable { mutableStateOf("") }
     val first = remember { chosen }
     val list = remember(q, he) {
@@ -59,10 +59,11 @@ internal fun PlaceList(title: String, chosen: Set<String>, many: Boolean, close:
                         if (on) Glyph(R.drawable.ic_check, null, 22.dp, MaterialTheme.colorScheme.primary)
                     }
                 }
+                if (more != null) item("more") { more(q) }
                 if (other != null && q.isNotBlank()) item("other") {
                     Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), Arrangement.spacedBy(6.dp)) {
                         OutlinedButton({ other(q) }, Modifier.heightIn(min = 48.dp)) { Glyph(R.drawable.ic_navigate, null, 18.dp); Spacer(Modifier.width(8.dp)); Text(t("Search “${q.trim()}” in Waze", "חיפוש „${q.trim()}” ב-Waze")) }
-                        Text(t("For an exact address. The way is then not checked for protests; choose the nearest city above for that.", "לכתובת מדויקת. במקרה זה הדרך אינה נבדקת; לבדיקה בחרו את העיר הקרובה ברשימה."), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        Text(t("If your address is not listed. The way is then not checked for protests; choose the nearest city for that.", "אם הכתובת אינה ברשימה. במקרה זה הדרך אינה נבדקת; לבדיקה בחרו את העיר הקרובה."), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 if (list.isEmpty() && other == null) item { Text(t("No city by that name. Try the nearest larger one.", "לא נמצאה עיר בשם הזה. נסו את העיר הגדולה הקרובה."), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }

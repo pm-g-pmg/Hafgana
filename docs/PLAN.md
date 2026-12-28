@@ -50,7 +50,7 @@ Notify once per event, only if live/upcoming, within the chosen radius, and abov
 - `engine/src/main/resources/{feeds,sites,places}.tsv`: catalogues, editable without code changes.
 
 ## 6. Privacy
-Location and chosen places never leave the phone, also with a server. What is read in notifications is not sent to the server either. No analytics. The X key is stored in app-private storage and excluded from backup.
+Location and chosen places never leave the phone, also with a server. Since 2.4 the text typed into the address search goes to the server and from there to TomTom; it is neither logged nor written to disk (`server/Geocoder.kt`), and the app keeps no history. What is read in notifications is not sent to the server either. No analytics. The X key is stored in app-private storage and excluded from backup.
 
 ## 7. Known limits
 - Place coordinates are approximate (about 1–2 km for some junctions). There, a traffic reading may belong to another road.
