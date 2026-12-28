@@ -52,6 +52,19 @@ class RemoteTest {
         assertNull(state.server.error); store.edit { it.copy(serverUrl = "") }; assertNull(r.traffic())
     }
 
+    @Test fun everybodyUsesTheStandardServerUnlessTheyChoseAnother() {
+        assertEquals("https://hafgana-radar.onrender.com", DEFAULT_SERVER); assertEquals(DEFAULT_SERVER, Remote.address(DEFAULT_SERVER)); assertEquals("no test may reach it", "", standardServer)
+        // Saved by 2.2, which had no standard server.
+        val dir = tmp.newFolder(); java.io.File(dir, "settings.json").writeText("""{"homeCity":"haifa","serverUrl":"","serverKey":"","onboarded":true}""")
+        standardServer = server.url("/").toString()
+        try {
+            val old = Store(dir); server.enqueue(list("r1", event("e"))); assertEquals(Remote.Answer.NEW, runBlocking { Remote(old).fetch() }); assertEquals("haifa", old.settings.value.homeCity)
+            assertNull("no code is sent to it", server.takeRequest().getHeader("X-Key"))
+            old.edit { it.copy(serverUrl = "https://radar.example.org", serverKey = "k") }; assertEquals("https://radar.example.org", old.settings.value.server); assertEquals("k", old.settings.value.serverCode)
+            old.edit { it.copy(serverUrl = "") }; assertEquals(standardServer, old.settings.value.server); assertEquals("", old.settings.value.serverCode)
+        } finally { standardServer = "" }
+    }
+
     @Test fun failuresKeepTheList() {
         server.enqueue(list("r1", event("e"))); fetch()
         for ((a, why) in listOf(MockResponse().setResponseCode(401) to "Wrong access code", MockResponse().setResponseCode(503) to "Server is starting", MockResponse().setBody("<html>hello") to "Not a Hafgana Radar server",

@@ -32,7 +32,7 @@ import kotlinx.coroutines.flow.map
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 
-class App : Application() {
+open class App : Application() {
     val store by lazy { Store.get(this) }
     private val real by lazy { Scanner(store, cacheDir, online = { Net.online(this) }) }
     /** Replaced in tests. */
@@ -55,10 +55,9 @@ class App : Application() {
         val r = fromServer() ?: run {
             // After checking by itself the phone's list is no longer the one the server knows.
             if (store.state.value.server.rev.isNotEmpty()) store.update { it.copy(server = it.server.copy(rev = "")) }
-            val limit = if (store.settings.value.serverUrl.isEmpty()) LONGEST else 100_000
             // The very first check is the longest. What is read directly comes first and is saved, so that the list fills early and a slow phone loses nothing.
-            val first = store.state.value.lastScan == 0L && withTimeoutOrNull(limit) { scanner.scan(quick = true) }?.offline == false
-            withTimeoutOrNull(limit) { scanner.scan(force || first) }
+            val first = store.state.value.lastScan == 0L && withTimeoutOrNull(LONGEST) { scanner.scan(quick = true) }?.offline == false
+            withTimeoutOrNull(LONGEST) { scanner.scan(force || first) }
         }
         Notifier.alert(this, store); Widget.update(this)
         return r
@@ -66,7 +65,7 @@ class App : Application() {
 
     /** Null when there is no server or it does not answer; the phone then asks the sources itself. */
     private suspend fun fromServer(): Scanner.Result? {
-        if (store.settings.value.serverUrl.isEmpty() || !Net.online(this)) return null
+        if (store.settings.value.server.isEmpty() || !Net.online(this)) return null
         val t0 = System.currentTimeMillis()
         val a = withTimeoutOrNull(30_000) { remote.fetch() } ?: Remote.Answer.FAILED
         if (a == Remote.Answer.FAILED) return null
@@ -122,8 +121,8 @@ class ScanService : Service() {
         runCatching { foreground() }
         runCatching { getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(network) }
         val store = Store.get(this)
-        // A line held open to the user's server, so that news arrives at once instead of at the next check.
-        scope.launch { store.settings.map { listOf(it.serverUrl, it.serverKey, "${it.monitoring}", "${it.lessOnMobile}") }.distinctUntilChanged().collectLatest { if (it[0].isNotEmpty() && store.settings.value.monitoring) listen(application as App) } }
+        // A line held open to the server, so that news arrives at once instead of at the next check.
+        scope.launch { store.settings.map { listOf(it.server, it.serverCode, "${it.monitoring}", "${it.lessOnMobile}") }.distinctUntilChanged().collectLatest { if (it[0].isNotEmpty() && store.settings.value.monitoring) listen(application as App) } }
     }
 
     private fun foreground() = ServiceCompat.startForeground(this, 1, Notifier.ongoing(this, Store.get(this)), if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0)
@@ -160,7 +159,7 @@ class ScanService : Service() {
             schedule(this, Net.interval(this), since); tick(since); return
         }
         lastCheck = SystemClock.elapsedRealtime(); tick(0)
-        val lock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "hafgana:scan").apply { setReferenceCounted(false); acquire((if (store.state.value.lastScan == 0L) 2 else 1) * App.LONGEST + 20_000) }
+        val lock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "hafgana:scan").apply { setReferenceCounted(false); acquire((if (store.state.value.lastScan == 0L) 2 else 1) * App.LONGEST + 50_000) }
         scope.launch {
             try {
                 val r = app.check(force)

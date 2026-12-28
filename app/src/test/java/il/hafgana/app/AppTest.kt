@@ -120,12 +120,12 @@ class AppTest {
     @Test fun ownServerIsEnteredAndLeft() {
         store.edit { it.copy(monitoring = false) }
         rule.setContent { val s by store.settings.collectAsState(); il.hafgana.app.ui.HafganaTheme(s.hebrew) { androidx.compose.foundation.layout.Column { il.hafgana.app.ui.ServerGroup(store, s) } } }
-        val field = rule.onNode(hasSetTextAction() and hasText("Server address"))
+        val field = rule.onNode(hasSetTextAction() and hasText("Address of your own server (optional)"))
         field.performTextInput("http://plain.example"); rule.onNodeWithText("This is not a valid https address").assertExists(); rule.onNodeWithText("Connect").assertIsNotEnabled()
         field.performTextReplacement("radar.example.org/"); rule.onNode(hasSetTextAction() and hasText("Access code", substring = true)).performTextInput(" abc "); rule.onNodeWithText("Connect").performClick()
         assertEquals("https://radar.example.org", store.settings.value.serverUrl); assertEquals("abc", store.settings.value.serverKey)
         store.update { it.copy(server = ServerState("https://radar.example.org", "r", 1, 1)) }; rule.onNodeWithText("Connected").assertExists(); shot("server_en")
         store.update { it.copy(server = it.server.copy(error = "Wrong access code")) }; store.edit { it.copy(hebrew = true) }; rule.onNodeWithText("קוד גישה שגוי").assertExists(); shot("server_he")
-        store.edit { it.copy(hebrew = false) }; rule.onNodeWithText("Stop using it").performClick(); assertEquals("", store.settings.value.serverUrl)
+        store.edit { it.copy(hebrew = false) }; rule.onNodeWithText("Use the standard server").performClick(); assertEquals("", store.settings.value.serverUrl)
     }
 }

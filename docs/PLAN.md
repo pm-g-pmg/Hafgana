@@ -7,7 +7,7 @@ what kind it is, whether it is reported as licensed, and how close it is to them
 
 | Question | Decision | Why |
 |---|---|---|
-| Server or phone? | The phone alone is enough. Optional since 2.1: the user's own server does the checking and pushes news; the phone falls back to checking by itself | A server is faster (about a minute) and saves battery and data, and one X key serves all phones. It never learns where a user is: filtering by place stays on the phone |
+| Server or phone? | The phone alone is enough. Since 2.3 the server at hafgana-radar.onrender.com by default (or the user's own) does the checking and pushes news; the phone falls back to checking by itself | A server is faster (about a minute) and saves battery and data, and one X key serves all phones. It never learns where a user is: filtering by place stays on the phone |
 | Push without Google | The phone holds a request open until there is news | No Firebase account; works because the app has a foreground service anyway |
 | How to run every 5 minutes? | Foreground service, type `specialUse`, woken by an alarm | `dataSync` services are stopped after 6 h/day on Android 15; WorkManager's minimum is 15 min |
 | Doze | App asks for the battery-optimisation exemption | Without it Android stretches the 5 minutes when the phone is idle. The app shows real last-scan time |

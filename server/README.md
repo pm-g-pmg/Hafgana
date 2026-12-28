@@ -1,4 +1,4 @@
-# Own server
+# Server
 
 One small server reads the sources around the clock and sends news to every phone at once. Direct sources (Telegram channels, police,
 traffic, news feeds) are read about every minute, Google News searches every 5 minutes. Phones hold a connection open; they send no
@@ -8,7 +8,9 @@ place, no location and no identity. If the server is down, each phone checks the
 1. Sign in at render.com with GitHub and give it access to this repository.
 2. **New › Blueprint**, choose the repository and the branch that contains `render.yaml`.
 3. `ACCESS_KEY`: any long password. `X_TOKEN`: leave empty, or paste the X key (never put it in this repository). `TOMTOM_KEY`: see below, or empty.
-4. When it is live, copy the `https://….onrender.com` address into the app: **Settings › Own server**, with the same access code.
+4. When it is live, copy the `https://….onrender.com` address into the app: **Settings › Server**, with the same access code.
+
+The app uses `https://hafgana-radar.onrender.com` unless the user enters another address (`DEFAULT_SERVER` in `Store.kt`). That server must have no `ACCESS_KEY`.
 
 A free service sleeps after about 15 minutes in which no phone has asked it anything, and may be restarted at any time. It has no disk: after
 a restart the list is rebuilt in a few minutes, but the counts of X posts and TomTom requests of today start again, so set a spending limit there as well.

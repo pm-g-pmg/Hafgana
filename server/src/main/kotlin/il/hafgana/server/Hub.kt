@@ -60,7 +60,7 @@ class Hub(private val key: String = "", private val maxPhones: Int = 2_000, priv
             "/v1/traffic" -> if (!allowed(x.requestHeaders.getFirst("X-Key"))) text(x, 401, "Wrong access code") else { x.responseHeaders["Content-Type"] = "application/json; charset=utf-8"; send(x, 200, JSON.encodeToString(TrafficList(traffic?.list().orEmpty())).encodeToByteArray()) }
             "/traffic" -> page(x)
             "/health" -> text(x, if (fresh()) 200 else 503, if (scannedAt == 0L) "starting" else "last check ${(clock() - scannedAt) / 1000} s ago")
-            "/" -> text(x, 200, "Hafgana Radar server. Enter this address in the app: Settings > Own server.")
+            "/" -> text(x, 200, "Hafgana Radar server. Enter this address in the app: Settings > Server.")
             else -> text(x, 404, "Not found")
         }
     }

@@ -33,9 +33,9 @@ fun trafficAt(e: ProtestEvent, now: Instant): RoadNow? = LocalTraffic.current[e.
 /** Asks the server only while the app is on screen, so that nothing is spent in the background. */
 @Composable
 fun rememberTraffic(store: Store, s: Settings): Map<String, RoadNow> {
-    val owner = LocalLifecycleOwner.current; var all by remember(s.serverUrl, s.serverKey) { mutableStateOf(emptyMap<String, RoadNow>()) }
-    LaunchedEffect(owner, s.serverUrl, s.serverKey) {
-        if (Remote.address(s.serverUrl) == null) return@LaunchedEffect
+    val owner = LocalLifecycleOwner.current; var all by remember(s.server, s.serverCode) { mutableStateOf(emptyMap<String, RoadNow>()) }
+    LaunchedEffect(owner, s.server, s.serverCode) {
+        if (Remote.address(s.server) == null) return@LaunchedEffect
         val remote = Remote(store)
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) { remote.traffic()?.let { m -> val at = System.currentTimeMillis(); all = m.mapValues { (_, t) -> RoadNow(t, at - t.age * 1000) } }; delay(120_000) }

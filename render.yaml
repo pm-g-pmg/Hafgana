@@ -13,5 +13,8 @@ services:
         sync: false
       - key: TOMTOM_KEY
         sync: false
+      # Below the free monthly allowance of TomTom, see server/README.md
+      - key: TOMTOM_DAILY_CAP
+        value: "600"
       - key: X_DAILY_CAP
         value: "300"

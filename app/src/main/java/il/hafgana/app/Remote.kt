@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** Reads the list from the user's own server. Nothing about the user is sent: no place, no settings, only the version of the list held here. */
+/** Reads the list from the server. Nothing about the user is sent: no place, no settings, only the version of the list held here. */
 class Remote(private val store: Store, private val clock: () -> Long = System::currentTimeMillis) {
     private val http = OkHttpClient.Builder().connectTimeout(12, TimeUnit.SECONDS).build()
     private val once = Mutex()
@@ -24,10 +24,10 @@ class Remote(private val store: Store, private val clock: () -> Long = System::c
     /** [wait]: seconds the server may hold the answer back until there is something new. */
     suspend fun fetch(wait: Int = 0): Answer {
         val s = store.settings.value
-        val base = address(s.serverUrl) ?: return Answer.FAILED
+        val base = address(s.server) ?: return Answer.FAILED
         val held = store.state.value.server.takeIf { it.url == base }?.rev.orEmpty()
         val (snap, age) = try {
-            withContext(Dispatchers.IO) { get("$base/v1/events?rev=$held&wait=$wait", s.serverKey, wait) }
+            withContext(Dispatchers.IO) { get("$base/v1/events?rev=$held&wait=$wait", s.serverCode, wait) }
         } catch (e: CancellationException) { throw e } catch (e: Exception) {
             return failed(base, when { e is HttpError && e.code == 401 -> "Wrong access code"; e is HttpError && e.code == 503 -> "Server is starting"; else -> e.message ?: e.javaClass.simpleName })
         }
@@ -36,7 +36,7 @@ class Remote(private val store: Store, private val clock: () -> Long = System::c
         // Two answers may arrive together, one from the check and one that was waited for.
         return once.withLock {
             // The address was changed while this answer was on its way.
-            if (address(store.settings.value.serverUrl) != base) return Answer.FAILED
+            if (address(store.settings.value.server) != base) return Answer.FAILED
             store.update { st -> (if (snap == null) st else st.with(snap, Instant.ofEpochMilli(now))).let { it.copy(lastScan = maxOf(scanned, if (it.server.url == base) it.lastScan else 0), server = ServerState(base, snap?.rev ?: it.server.rev, scanned, now)) } }
             if (snap == null) Answer.SAME else Answer.NEW
         }
@@ -45,9 +45,9 @@ class Remote(private val store: Store, private val clock: () -> Long = System::c
 
     /** How the roads at live protests move, or null when the server does not say. An older server has no such page. */
     suspend fun traffic(): Map<String, Traffic>? {
-        val s = store.settings.value; val base = address(s.serverUrl) ?: return null
+        val s = store.settings.value; val base = address(s.server) ?: return null
         return try {
-            withContext(Dispatchers.IO) { ask("$base/v1/traffic", s.serverKey, 0) { res ->
+            withContext(Dispatchers.IO) { ask("$base/v1/traffic", s.serverCode, 0) { res ->
                 val o = json.parseToJsonElement(Scanner.capped(res.body!!.byteStream()).decodeToString()).jsonObject.getValue("places").jsonObject
                 o.entries.take(500).mapNotNull { (k, v) -> runCatching { json.decodeFromJsonElement<Traffic>(v) }.getOrNull()?.takeIf { it.age >= 0 && it.kmh in 0..250 && it.clear in 0..250 }?.let { k to it } }.toMap()
             } }

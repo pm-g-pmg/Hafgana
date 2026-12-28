@@ -40,15 +40,23 @@ data class Settings(
     val waNotifications: Boolean = false,
     val xToken: String = "",
     val xDailyCap: Int = 100,
-    /** The user's own server (https), which then does the checking; empty = this phone asks the sources itself. */
+    /** A server of the user's own (https) in place of [DEFAULT_SERVER]; empty = the default one. Read [server] to know which is in use. */
     val serverUrl: String = "",
     val serverKey: String = "",
     val onboarded: Boolean = false,
 ) {
+    /** The server in use. Only an address the user entered is saved, so people who update get the default as well. */
+    val server get() = serverUrl.ifEmpty { standardServer }
+    val serverCode get() = if (serverUrl.isEmpty()) "" else serverKey
     fun interval(metered: Boolean) = if (lessOnMobile && metered) maxOf(intervalMin, 15) else intervalMin
 }
 
 /** All data stays in app-private files; writes are atomic so a killed process cannot corrupt them. */
+/** The app's server: it reads the sources and the traffic for everybody. It has no access code. Without an answer from it each phone checks by itself. */
+const val DEFAULT_SERVER = "https://hafgana-radar.onrender.com"
+/** Replaced in tests, which must never reach the real server. */
+@Volatile internal var standardServer = DEFAULT_SERVER
+
 class Store internal constructor(private val dir: File) : ScanStore {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; coerceInputValues = true }
     private val settingsFile = AtomicFile(File(dir, "settings.json"))
