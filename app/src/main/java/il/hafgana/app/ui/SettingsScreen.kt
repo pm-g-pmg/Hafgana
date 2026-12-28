@@ -205,10 +205,12 @@ private fun PhoneGroup(store: Store, s: Settings) = Group(R.drawable.ic_reason_o
 
 @Composable
 private fun AboutGroup() = Group(R.drawable.ic_info, t("About", "אודות")) {
-    val c = LocalContext.current; val version = remember { runCatching { c.packageManager.getPackageInfo(c.packageName, 0).versionName }.getOrNull().orEmpty() }
+    val c = LocalContext.current; val he = LocalHe.current; val version = remember { runCatching { c.packageManager.getPackageInfo(c.packageName, 0).versionName }.getOrNull().orEmpty() }
     Row(Modifier.padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Logo(56.dp); Column { Text(t("Hafgana Radar", "רדאר הפגנות"), style = MaterialTheme.typography.titleMedium); Note(t("Version $version", "גרסה $version")) }
     }
     Note(t("The app reports what public sources say, for people of every opinion, and takes no side. Labels are detected automatically and can be wrong. It has no account and no tracking; your places and location stay on this phone.",
         "האפליקציה מביאה את מה שמקורות גלויים מפרסמים, לאנשים מכל הדעות, ואינה נוקטת עמדה. התיוג אוטומטי ועלול לטעות. אין חשבון ואין מעקב; המקומות והמיקום שלכם נשארים בטלפון הזה."))
+    // Required by Google Play, see Actions.CONTACT.
+    LinkRow(R.drawable.ic_mail, t("Contact us", "צור קשר"), Actions.CONTACT) { Actions.contact(c, he) }
 }

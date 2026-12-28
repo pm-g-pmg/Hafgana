@@ -9,3 +9,5 @@ Plan and design decisions: [docs/PLAN.md](docs/PLAN.md).
 - `server/` – optional server that checks every minute and pushes news to the phones: [server/README.md](server/README.md)
 - `app/` – Android app. `gradle :app:assembleRelease` (needs `keystore.properties` for a signed build)
 - `engine/src/main/resources/*.tsv` – sources and places; edit these to add a site, channel or junction.
+
+For Google Play: target SDK 36 or higher, a higher `versionCode` with every upload, and the contact address under Settings › About must stay.

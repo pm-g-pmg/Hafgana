@@ -7,9 +7,11 @@ val keys = Properties().apply { rootProject.file("keystore.properties").takeIf {
 
 android {
     namespace = "il.hafgana.app"
-    compileSdk = 35
-    buildToolsVersion = "35.0.0"
-    defaultConfig { applicationId = "il.hafgana.radar"; minSdk = 26; targetSdk = 35; versionCode = 6; versionName = "2.3" }
+    // Google Play accepts updates only with target SDK 36 or higher (since August 2026): never lower these.
+    compileSdk = 36
+    buildToolsVersion = "36.0.0"
+    // Every upload to Google Play needs a higher versionCode than the one before. On Play so far: 5 (2.2).
+    defaultConfig { applicationId = "il.hafgana.radar"; minSdk = 26; targetSdk = 36; versionCode = 6; versionName = "2.3" }
     signingConfigs {
         if (keys.isNotEmpty()) create("release") {
             storeFile = rootProject.file(keys.getProperty("storeFile")); storePassword = keys.getProperty("storePassword")

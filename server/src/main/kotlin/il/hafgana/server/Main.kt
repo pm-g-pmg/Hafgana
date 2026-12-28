@@ -22,7 +22,8 @@ fun main() {
     val data = File(env["DATA_DIR"] ?: "data")
     val x = XConfig(env["X_TOKEN"].orEmpty().trim(), number("X_DAILY_CAP", 300, 0..50_000), env["X_ACCOUNTS"].orEmpty().split(',', ' ').filter { it.isNotBlank() })
     val store = FileStore(data, x)
-    val traffic = TrafficWatch(env["TOMTOM_KEY"].orEmpty().trim(), number("TOMTOM_DAILY_CAP", 2000, 0..200_000))
+    // 600 a day stays below 20,000 a month, the free allowance of TomTom's Traffic Flow.
+    val traffic = TrafficWatch(env["TOMTOM_KEY"].orEmpty().trim(), number("TOMTOM_DAILY_CAP", 600, 0..200_000))
     val hub = Hub(env["ACCESS_KEY"].orEmpty().trim(), traffic = traffic)
     hub.publish(store.state.value)
     val port = hub.start(number("PORT", 8080, 1..65_535))

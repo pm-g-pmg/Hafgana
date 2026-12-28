@@ -11,7 +11,7 @@ place, no location and no identity. If the server is down, each phone checks the
 4. When it is live, copy the `https://….onrender.com` address into the app: **Settings › Own server**, with the same access code.
 
 A free service sleeps after about 15 minutes in which no phone has asked it anything, and may be restarted at any time. It has no disk: after
-a restart the list is rebuilt in a few minutes, but the count of X posts paid today starts again, so set a spending limit at X as well.
+a restart the list is rebuilt in a few minutes, but the counts of X posts and TomTom requests of today start again, so set a spending limit there as well.
 
 ## Set up on a machine of your own
 Any Linux machine with 1 GB of memory, Docker, ports 80 and 443 open, and a name that points to it (a free one will do):
@@ -24,7 +24,7 @@ The https certificate is fetched and renewed by itself. The state is kept across
 With a key from TomTom the server reads, about every 5 minutes, how fast the main road nearest to each live protest moves, and the app shows it.
 Only places of protests are sent to TomTom, nothing about users. Readings are kept in memory and dropped after 20 minutes (a speed from before the protest: until it is over).
 1. Make a free account at developer.tomtom.com, open the dashboard, and copy the key (or create one there with the Traffic API switched on).
-2. Enter it as `TOMTOM_KEY` in the settings of the server. Never put it in this repository or in the app.
+2. Enter it as `TOMTOM_KEY` in the settings of the server. The key lives only there: never put it in this repository or in the app.
 3. To see how well TomTom covers Israel, set `TRAFFIC_SURVEY` to `1` for one start and open `https://<server>/traffic?code=<access code>`. The same page lists every live protest with a link to Waze to compare by eye.
 
 A reading made mostly from past weeks is reported as "not enough live data", never as moving traffic. Read TomTom's terms before giving the address to other people.
@@ -37,7 +37,7 @@ A reading made mostly from past weeks is reported as "not enough live data", nev
 | `X_DAILY_CAP` | 300 | Most X posts paid for per day (Israel time). Half is kept until after 16:00 |
 | `X_ACCOUNTS` | empty | X names, separated by commas, whose protest posts are all read; everybody else's only if they say where or when |
 | `TOMTOM_KEY` | empty | Key of the TomTom Traffic API. Empty = no traffic |
-| `TOMTOM_DAILY_CAP` | 2000 | Most requests to TomTom per day (UTC) |
+| `TOMTOM_DAILY_CAP` | 600 | Most requests to TomTom per day (UTC): at most 18,600 a month, below the free allowance of about 20,000 for Traffic Flow. Raise it only if you accept paid use. The count is kept in memory and starts again when the server restarts |
 | `TRAFFIC_SURVEY` | empty | `1` = look at every junction once at the start (about 140 requests) |
 | `SCAN_SECONDS` / `FULL_SECONDS` | 60 / 300 | Rhythm of the direct sources / with Google News |
 | `DATA_DIR`, `PORT` | `/data`, 8080 | |

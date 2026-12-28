@@ -5,7 +5,8 @@ pluginManagement {
         kotlin("android") version "2.0.21"
         kotlin("plugin.serialization") version "2.0.21"
         id("org.jetbrains.kotlin.plugin.compose") version "2.0.21"
-        id("com.android.application") version "8.7.3"
+        // At least 8.9 is needed for SDK 36.
+        id("com.android.application") version "8.9.3"
     }
 }
 dependencyResolutionManagement { repositories { mavenCentral(); google() } }

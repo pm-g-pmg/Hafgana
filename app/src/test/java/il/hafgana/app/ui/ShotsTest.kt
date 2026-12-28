@@ -130,6 +130,14 @@ class ShotsTest {
     @Test fun emptyDarkHebrew() { store.edit { it.copy(hebrew = true) }; store.scanning.value = true; start(1.5f); shot("empty_first_scan_he_font15") }
 
     private fun roads() = mapOf("geha" to RoadNow(Traffic(Flow.JAM, 12, 80, 71), System.currentTimeMillis() - 180_000), "chords_bridge" to RoadNow(Traffic(Flow.UNSURE), System.currentTimeMillis()))
+    /** Google Play refuses updates without either. */
+    @Test fun readyForGooglePlay() {
+        Assert.assertTrue(rule.activity.applicationInfo.targetSdkVersion >= 36)
+        store.edit { it.copy(hebrew = true) }; show(emptyList()); tab("הגדרות"); rule.onNodeWithText("צור קשר").performScrollTo().assertIsDisplayed(); shot("contact_he")
+        store.edit { it.copy(hebrew = false) }; rule.waitForIdle(); rule.onNodeWithText("Contact us").performScrollTo().assertIsDisplayed(); rule.onNodeWithText("peretz5gutmann@gmail.com").assertIsDisplayed(); shot("contact_en")
+        rule.onNodeWithText("Contact us").performClick()
+        val i = shadowOf(rule.activity.application).nextStartedActivity; Assert.assertEquals(android.content.Intent.ACTION_SENDTO, i.action); Assert.assertEquals("mailto:peretz5gutmann@gmail.com", i.dataString)
+    }
     @Test fun trafficAtAProtest() {
         var he by mutableStateOf(false); val now = Sample.now
         rule.setContent { HafganaTheme(he) { CompositionLocalProvider(LocalTraffic provides roads()) { DetailScreen(Sample.geha, store, now) {} } } }

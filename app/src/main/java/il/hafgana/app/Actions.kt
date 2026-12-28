@@ -22,6 +22,10 @@ object Actions {
     /** Opens a link that came from outside. Anything but a web address is refused, so a feed cannot start other apps or read files. */
     fun open(c: Context, url: String, he: Boolean): Boolean = isWeb(url) && start(c, Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE), he)
 
+    /** Shown under Settings > About. Google Play requires contact details inside the app; it refused 2.1 for having none. Never remove. */
+    const val CONTACT = "peretz5gutmann@gmail.com"
+    fun contact(c: Context, he: Boolean) = start(c, Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$CONTACT")), he)
+
     fun isWeb(url: String): Boolean = Uri.parse(url).let { (it.scheme.equals("https", true) || it.scheme.equals("http", true)) && !it.host.isNullOrEmpty() }
 
     /** The newest report that has a public link. */
