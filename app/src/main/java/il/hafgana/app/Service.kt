@@ -55,11 +55,10 @@ class App : Application() {
         val r = fromServer() ?: run {
             // After checking by itself the phone's list is no longer the one the server knows.
             if (store.state.value.server.rev.isNotEmpty()) store.update { it.copy(server = it.server.copy(rev = "")) }
-            withTimeoutOrNull(if (store.settings.value.serverUrl.isEmpty()) LONGEST else 100_000) {
-                // The very first check is the longest. What is read directly comes first and is saved, so that the list fills early and a slow phone loses nothing.
-                val first = store.state.value.lastScan == 0L && scanner.scan(quick = true)?.offline == false
-                scanner.scan(force || first)
-            }
+            val limit = if (store.settings.value.serverUrl.isEmpty()) LONGEST else 100_000
+            // The very first check is the longest. What is read directly comes first and is saved, so that the list fills early and a slow phone loses nothing.
+            val first = store.state.value.lastScan == 0L && withTimeoutOrNull(limit) { scanner.scan(quick = true) }?.offline == false
+            withTimeoutOrNull(limit) { scanner.scan(force || first) }
         }
         Notifier.alert(this, store); Widget.update(this)
         return r
@@ -106,7 +105,7 @@ class ScanService : Service() {
     @Volatile private var waiting = false
     private var retry: Job? = null
     private val network = object : ConnectivityManager.NetworkCallback() {
-        override fun onCapabilitiesChanged(n: Network, c: NetworkCapabilities) { if (c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) back() }
+        override fun onCapabilitiesChanged(n: Network, c: NetworkCapabilities) { if (c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) || c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) back() }
         override fun onBlockedStatusChanged(n: Network, blocked: Boolean) { if (!blocked) back() }
     }
     @Synchronized private fun back() {
@@ -161,7 +160,7 @@ class ScanService : Service() {
             schedule(this, Net.interval(this), since); tick(since); return
         }
         lastCheck = SystemClock.elapsedRealtime(); tick(0)
-        val lock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "hafgana:scan").apply { setReferenceCounted(false); acquire(App.LONGEST + 20_000) }
+        val lock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "hafgana:scan").apply { setReferenceCounted(false); acquire((if (store.state.value.lastScan == 0L) 2 else 1) * App.LONGEST + 20_000) }
         scope.launch {
             try {
                 val r = app.check(force)
@@ -272,8 +271,14 @@ class ScanJob : JobService() {
     companion object {
         const val GUARD = 10
         const val NOW = 11
-        private fun job(c: Context, id: Int) = JobInfo.Builder(id, ComponentName(c, ScanJob::class.java)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-        fun guard(c: Context) { val j = c.getSystemService(JobScheduler::class.java); if (j.getPendingJob(GUARD) == null) runCatching { j.schedule(job(c, GUARD).setPeriodic(15 * 60_000L).setPersisted(true).build()) } }
+        /**
+         * No network is demanded: Android counts a connection only once Google's test address has answered, which filtered internet may never let through.
+         * The check itself notices when there is no connection.
+         */
+        private fun job(c: Context, id: Int) = JobInfo.Builder(id, ComponentName(c, ScanJob::class.java))
+        fun guard(c: Context) { val j = c.getSystemService(JobScheduler::class.java); if (j.getPendingJob(GUARD).let { it == null || it.requiredNetwork() }) runCatching { j.schedule(job(c, GUARD).setPeriodic(15 * 60_000L).setPersisted(true).build()) } }
+        /** Jobs of version 2.1 and older. */
+        @Suppress("DEPRECATION") private fun JobInfo.requiredNetwork() = networkType != JobInfo.NETWORK_TYPE_NONE
         fun now(c: Context) { runCatching { c.getSystemService(JobScheduler::class.java).schedule(job(c, NOW).apply { if (Build.VERSION.SDK_INT >= 31) setExpedited(true) }.build()) } }
         fun cancel(c: Context) = c.getSystemService(JobScheduler::class.java).run { cancel(GUARD); cancel(NOW) }
     }

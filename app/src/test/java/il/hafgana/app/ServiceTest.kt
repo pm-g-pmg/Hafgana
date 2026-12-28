@@ -142,6 +142,12 @@ class ServiceTest {
         ScanService.stop(app); assertNull(alarms.peekNextScheduledAlarm()); assertTrue(jobs.allPendingJobs.isEmpty())
     }
 
+    @Test @Suppress("DEPRECATION") fun jobsDoNotWaitForGooglesConnectionTest() {
+        jobs.schedule(android.app.job.JobInfo.Builder(ScanJob.GUARD, ComponentName(app, ScanJob::class.java)).setRequiredNetworkType(android.app.job.JobInfo.NETWORK_TYPE_ANY).setPeriodic(15 * 60_000L).build())
+        ScanJob.guard(app); ScanJob.now(app)
+        for (id in listOf(ScanJob.GUARD, ScanJob.NOW)) assertEquals("also after an update", android.app.job.JobInfo.NETWORK_TYPE_NONE, jobs.getPendingJob(id)!!.networkType)
+    }
+
     /** JobParameters has no public constructor. */
     private fun params(id: Int): android.app.job.JobParameters {
         val p = org.robolectric.shadow.api.Shadow.newInstanceOf(android.app.job.JobParameters::class.java)
