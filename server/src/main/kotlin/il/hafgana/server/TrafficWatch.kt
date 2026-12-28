@@ -1,0 +1,134 @@
+package il.hafgana.server
+
+import il.hafgana.app.*
+import il.hafgana.engine.*
+import kotlinx.coroutines.*
+import kotlinx.serialization.json.*
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.IOException
+import java.time.Instant
+import java.time.ZoneOffset
+import java.util.concurrent.TimeUnit
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.roundToInt
+
+/**
+ * Asks TomTom how the road moves where a protest is on or about to begin. Readings are kept in memory for a few hours only and never written to disk.
+ * The key stands in the address of every request, so neither addresses nor messages of failed requests may be printed.
+ */
+class TrafficWatch(private val key: String, private val dailyCap: Int, private val base: String = "https://api.tomtom.com", private val clock: () -> Long = System::currentTimeMillis) {
+    private class Reading(val at: Long, val flow: Flow, val kmh: Int, val clear: Int)
+    /** [live]: share of the reading that was measured just now; the rest comes from past weeks. */
+    private class Road(val kmh: Double, val clear: Double, val live: Double, val closed: Boolean)
+    private class Refused(val code: Int) : IOException()
+
+    private val http = OkHttpClient.Builder().connectTimeout(8, TimeUnit.SECONDS).callTimeout(15, TimeUnit.SECONDS).build()
+    @Volatile private var now: Map<String, Reading> = emptyMap()
+    private val earlier = HashMap<String, List<Reading>>()
+    private var day = -1L
+    @Volatile private var pausedUntil = 0L
+    /** Requests made today (UTC). */
+    @Volatile var used = 0; private set
+    @Volatile var problem: String? = null; private set
+    @Volatile var survey: String? = null; private set
+    val on get() = key.isNotEmpty()
+
+    fun list(): Map<String, Traffic> = clock().let { t -> now.filterValues { t - it.at < STALE }.mapValues { (id, r) -> Traffic(r.flow, r.kmh, r.clear, before(id), (t - r.at) / 1000) } }
+    private fun before(id: String) = synchronized(earlier) { earlier[id] }?.takeIf { it.size >= 2 }?.map { it.kmh }?.sorted()?.let { it[it.size / 2] }
+
+    /** Reads the places that need it, those read longest ago first, and spreads the day's requests so that some are left for the evening. */
+    suspend fun round(events: List<ProtestEvent>) {
+        val t = clock(); newDay(t)
+        if (!on || t < pausedUntil) return
+        val at = Instant.ofEpochMilli(t)
+        // A city is no road.
+        val wanted = events.mapNotNull { e -> Places[e.placeId]?.takeIf { it.kind != "city" && it.id != Places.NATIONWIDE }?.let { p ->
+            when { e.status(at) == Status.LIVE -> p to false; e.status(at) == Status.UPCOMING && e.start?.let { it.toEpochMilli() - t < AHEAD } == true -> p to true; else -> null } } }
+            .groupBy({ it.first }, { it.second }).mapValues { (_, soon) -> soon.all { it } }
+        synchronized(earlier) { earlier.keys.retainAll(wanted.keys.map { it.id }.toSet()) }
+        now = now.filter { (id, r) -> t - r.at < STALE && wanted.keys.any { it.id == id } }
+        val rounds = ((DAY - t % DAY) / EVERY).coerceAtLeast(1); val left = dailyCap - used
+        val calls = minOf(left.toLong(), maxOf(2L, 3L * left / rounds)).toInt()
+        coroutineScope {
+            wanted.entries.sortedBy { now[it.key.id]?.at ?: 0 }.take(calls / 2).chunked(4).forEach { group ->
+                group.map { (p, soon) -> async(Dispatchers.IO) { if (clock() >= pausedUntil) read(p)?.let { r ->
+                    synchronized(this@TrafficWatch) { now = now + (p.id to r) }
+                    if (soon && r.flow != Flow.UNSURE) synchronized(earlier) { earlier[p.id] = (earlier[p.id].orEmpty() + r).takeLast(12) }
+                } } }.awaitAll()
+            }
+        }
+    }
+
+    /** Both sides of the place are asked for, since one answer covers one direction of travel; the slower one counts. */
+    private fun read(p: Place): Reading? {
+        val side = 0.0004
+        val roads = listOf(side, -side).mapNotNull { d -> road(p, p.lat + d, p.lon + d) }
+        if (roads.isEmpty()) return null
+        roads.firstOrNull { it.closed }?.let { return Reading(clock(), Flow.CLOSED, 0, it.clear.roundToInt()) }
+        val r = roads.filter { it.live >= LIVE }.minByOrNull { it.kmh / it.clear } ?: return Reading(clock(), Flow.UNSURE, 0, 0)
+        val x = r.kmh / r.clear
+        return Reading(clock(), if (x < 0.4) Flow.JAM else if (x < 0.7) Flow.SLOW else Flow.NORMAL, r.kmh.roundToInt(), r.clear.roundToInt())
+    }
+
+    private fun road(p: Place, lat: Double, lon: Double): Road? {
+        synchronized(this) { if (used >= dailyCap || clock() < pausedUntil) return null; used++ }
+        return try {
+            val text = http.newCall(Request.Builder().url("$base/traffic/services/4/flowSegmentData/absolute/12/json?key=$key&point=${"%.5f,%.5f".format(java.util.Locale.ROOT, lat, lon)}&unit=KMPH").build()).execute().use { a ->
+                // 400 is the answer where there is no road nearby.
+                if (a.code == 400) return null
+                if (!a.isSuccessful) throw Refused(a.code)
+                a.body!!.string()
+            }
+            val o = Json.parseToJsonElement(text).jsonObject.getValue("flowSegmentData").jsonObject
+            fun number(n: String) = o[n]?.jsonPrimitive?.doubleOrNull
+            val line = (o["coordinates"] as? JsonObject)?.get("coordinate")?.jsonArray.orEmpty().map { c -> c.jsonObject.getValue("latitude").jsonPrimitive.double to c.jsonObject.getValue("longitude").jsonPrimitive.double }
+            problem = null
+            // The nearest road it knows may be a different one altogether.
+            if (line.isNotEmpty() && distance(p, line) > NEAR) return null
+            val clear = number("freeFlowSpeed")?.takeIf { it > 0 } ?: return null
+            Road(number("currentSpeed") ?: return null, clear, number("confidence") ?: 0.0, o["roadClosure"]?.jsonPrimitive?.booleanOrNull == true)
+        } catch (e: Refused) {
+            problem = when (e.code) { 401, 403 -> "TomTom refuses the key (HTTP ${e.code})"; 429 -> "TomTom: too many requests (HTTP 429)"; else -> "TomTom: HTTP ${e.code}" }
+            if (e.code in setOf(401, 403, 429)) pausedUntil = clock() + if (e.code == 429) 15 * 60_000L else 60 * 60_000L
+            null
+        } catch (e: Exception) { problem = "TomTom: ${e.javaClass.simpleName}"; null }
+    }
+
+    /** Metres from the place to the line of the road, on a flat earth. */
+    private fun distance(p: Place, line: List<Pair<Double, Double>>): Double {
+        val k = cos(Math.toRadians(p.lat)) * 111_320
+        val pts = line.map { (lat, lon) -> (lon - p.lon) * k to (lat - p.lat) * 110_574 }
+        if (pts.size == 1) return hypot(pts[0].first, pts[0].second)
+        return pts.zipWithNext().minOf { (a, b) ->
+            val dx = b.first - a.first; val dy = b.second - a.second; val l = dx * dx + dy * dy
+            val f = if (l == 0.0) 0.0 else (-(a.first * dx + a.second * dy) / l).coerceIn(0.0, 1.0)
+            hypot(a.first + f * dx, a.second + f * dy)
+        }
+    }
+
+    /** One look at every junction and square of the list: how many have measurements of this moment? Answers whether TomTom is any use in Israel. */
+    suspend fun survey() {
+        if (!on) return
+        newDay(clock())
+        val all = Places.all.filter { it.kind == "junction" || it.kind == "square" }; survey = "running"
+        val roads = coroutineScope { all.chunked(4).flatMap { g -> g.map { p -> async(Dispatchers.IO) { road(p, p.lat, p.lon) } }.awaitAll() } }
+        val found = roads.filterNotNull()
+        survey = if (found.isEmpty()) "no answers" + problem?.let { " ($it)" }.orEmpty()
+            else "${found.count { it.live >= LIVE }} of ${all.size} junctions and squares have live data now; ${all.size - found.size} have none at all"
+        println("Traffic survey: $survey")
+    }
+
+    private fun newDay(t: Long) = synchronized(this) { if (t / DAY != day) { day = t / DAY; used = 0 } }
+    fun summary() = list().values.let { l -> "traffic: ${l.size} places, ${l.count { it.flow != Flow.UNSURE }} with live data, ${l.count { it.held }} jammed or closed; $used requests today" + problem?.let { "; $it" }.orEmpty() }
+
+    companion object {
+        const val EVERY = 5 * 60_000L
+        private const val DAY = 86_400_000L
+        private const val AHEAD = 60 * 60_000L
+        const val STALE = 20 * 60_000L
+        private const val LIVE = 0.7
+        private const val NEAR = 300.0
+    }
+}

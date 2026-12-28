@@ -9,6 +9,8 @@ services:
       X_TOKEN: ${X_TOKEN:-}
       X_DAILY_CAP: ${X_DAILY_CAP:-300}
       X_ACCOUNTS: ${X_ACCOUNTS:-}
+      TOMTOM_KEY: ${TOMTOM_KEY:-}
+      TOMTOM_DAILY_CAP: ${TOMTOM_DAILY_CAP:-2000}
   # Gets and renews the https certificate by itself.
   web:
     image: caddy:2

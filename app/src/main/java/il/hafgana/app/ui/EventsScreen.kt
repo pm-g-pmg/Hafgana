@@ -44,13 +44,15 @@ fun EventsScreen(store: Store, st: State, s: Settings, now: Instant, online: Boo
     val he = LocalHe.current; val c = LocalContext.current; val scope = rememberCoroutineScope(); val radius = s.radiusKm ?: 25
     var query by rememberSaveable { mutableStateOf("") }
     var sheet by rememberSaveable { mutableStateOf(false) }
+    var trip by rememberSaveable { mutableStateOf(false) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var expanded by rememberSaveable { mutableStateOf(listOf<String>()) }
     val scanning by store.scanning.collectAsState()
     val here = remember(s.homeCity, s.useGps, st.gpsLat, st.gpsLon) { Store.here(s, st) }
 
     val current = remember(st.events, now, filters.ended) { st.events.filter { filters.ended || it.status(now) < Status.ENDED } }
-    val matching = remember(current, filters, here, radius, s.sort, now) { Ranker.sort(current.filter { filters.matches(it, here, radius) }, s.sort, here, now) }
+    val held = LocalTraffic.current.filterValues { it.t.held }.keys
+    val matching = remember(current, filters, here, radius, s.sort, now, held) { EventList.jamsFirst(Ranker.sort(current.filter { filters.matches(it, here, radius) }, s.sort, here, now), s.sort, now, here, radius, held) }
     val found = remember(matching, query) { matching.filter { Search.matches(it, query) } }
     val rows = remember(found, s.sort, now, expanded, query) { EventList.rows(found, s.sort, now, expanded.toSet(), group = query.isBlank()) }
 
@@ -69,7 +71,12 @@ fun EventsScreen(store: Store, st: State, s: Settings, now: Instant, online: Boo
                     Summary(matching, now, here, { x -> rows.indexOfFirst { it is Row.Head && x(it) }.takeIf { it >= 0 }?.let { i -> scope.launch { list.animateScrollToItem(before + 2 + (if (here == null) 1 else 0) + (if (filters.count > 0) 1 else 0) + i) } } }, open)
                 }
                 if (here == null && current.isNotEmpty() && query.isBlank()) item("home") { Notice(R.drawable.ic_home, t("Choose where you live to see distances", "בחרו איפה אתם גרים כדי לראות מרחקים"), t("Choose", "בחירה"), Modifier.padding(top = 10.dp), upcomingTone()) { picking = true } }
-                if (current.isNotEmpty()) item("tools") { Tools(found.size, s.sort) { x -> store.edit { it.copy(sort = x) }; scope.launch { list.scrollToItem(0) } } }
+                if (current.isNotEmpty()) item("tools") {
+                    Column {
+                        if (query.isBlank()) FilledTonalButton({ trip = true }, Modifier.padding(top = 10.dp).fillMaxWidth().heightIn(min = 50.dp), shape = MaterialTheme.shapes.medium) { Glyph(R.drawable.ic_navigate, null, 20.dp); Spacer(Modifier.width(8.dp)); Text(t("Where are you driving?", "לאן נוסעים?")) }
+                        Tools(found.size, s.sort) { x -> store.edit { it.copy(sort = x) }; scope.launch { list.scrollToItem(0) } }
+                    }
+                }
                 if (filters.count > 0) item("active") { ActiveFilters(filters, radius, setFilters) }
                 for (r in rows) when (r) {
                     is Row.Head -> stickyHeader(r.key, "head") { SectionHead(r, s.sort, now) }
@@ -88,6 +95,7 @@ fun EventsScreen(store: Store, st: State, s: Settings, now: Instant, online: Boo
         }
     }
     if (sheet) FilterSheet(filters, here != null, radius, { f -> st.events.count { (f.ended || it.status(now) < Status.ENDED) && f.matches(it, here, radius) } }, setFilters) { sheet = false }
+    if (trip) TripDialog(st.events, s, here, now, { trip = false }, { trip = false; picking = true }) { trip = false; open(it) }
     if (picking) PlacePicker(t("Home city", "עיר מגורים"), setOfNotNull(s.homeCity), false, { picking = false }) { id -> store.edit { it.copy(homeCity = id) }; picking = false }
 }
 

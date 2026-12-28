@@ -11,5 +11,7 @@ services:
         sync: false
       - key: X_TOKEN
         sync: false
+      - key: TOMTOM_KEY
+        sync: false
       - key: X_DAILY_CAP
         value: "300"

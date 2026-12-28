@@ -128,4 +128,28 @@ class ShotsTest {
     }
     @Test fun noHomeAndNotChecking() { store.edit { it.copy(homeCity = null, monitoring = false) }; show(Sample.several); rule.onNodeWithText("Automatic checking is off").assertIsDisplayed(); shot("notices") }
     @Test fun emptyDarkHebrew() { store.edit { it.copy(hebrew = true) }; store.scanning.value = true; start(1.5f); shot("empty_first_scan_he_font15") }
+
+    private fun roads() = mapOf("geha" to RoadNow(Traffic(Flow.JAM, 12, 80, 71), System.currentTimeMillis() - 180_000), "chords_bridge" to RoadNow(Traffic(Flow.UNSURE), System.currentTimeMillis()))
+    @Test fun trafficAtAProtest() {
+        var he by mutableStateOf(false); val now = Sample.now
+        rule.setContent { HafganaTheme(he) { CompositionLocalProvider(LocalTraffic provides roads()) { DetailScreen(Sample.geha, store, now) {} } } }
+        rule.onNodeWithText("Heavy traffic").assertExists(); rule.onNodeWithText("Before the protest: 71 km/h", substring = true).assertExists(); shot("traffic_en")
+        he = true; rule.waitForIdle(); rule.onNodeWithText("פקק כבד").assertExists(); shot("traffic_he")
+    }
+    @Test fun theWayToADestination() {
+        var he by mutableStateOf(false); var to by mutableStateOf("jerusalem"); val b = Places["bnei_brak"]!!
+        rule.setContent { HafganaTheme(he) { CompositionLocalProvider(LocalTraffic provides roads()) { TripResult(Sample.several, Settings(homeCity = "bnei_brak"), Here(b.lat, b.lon), Places[to]!!, Sample.now, {}, {}, {}) } } }
+        rule.onNodeWithText("may be on your way", substring = true).assertExists(); rule.onNodeWithText("Drive with Waze").performClick(); shot("trip_en")
+        val i = shadowOf(rule.activity.application).nextStartedActivity; Assert.assertEquals("https://waze.com/ul?ll=${Places[to]!!.lat},${Places[to]!!.lon}&navigate=yes", i.dataString)
+        he = true; rule.waitForIdle(); shot("trip_he"); he = false; to = "eilat"; rule.waitForIdle(); shot("trip_far")
+    }
+    @Test fun theDestinationIsAskedFor() {
+        show(Sample.several); rule.onNodeWithText("Where are you driving?").performScrollTo().performClick(); rule.waitForIdle(); rule.onNodeWithText("Abu Ghosh").performClick(); rule.waitForIdle(); rule.onNodeWithText("To Abu Ghosh").assertExists()
+    }
+    @Test fun jamsNearbyComeFirst() {
+        val l = listOf(Sample.several[3], Sample.geha); val here = Here(32.084, 34.834)
+        Assert.assertEquals(Sample.geha, EventList.jamsFirst(l, Sort.SMART, Sample.now, here, 25, setOf("geha"))[0]); Assert.assertEquals(l, EventList.jamsFirst(l, Sort.NEAREST, Sample.now, here, 25, setOf("geha")))
+        Assert.assertEquals(l, EventList.jamsFirst(l, Sort.SMART, Sample.now, Here(31.2, 34.8), 25, setOf("geha")))
+        Assert.assertEquals("https://waze.com/ul?q=Herzl%205%26x&navigate=yes", TripLinks.search(" Herzl 5&x "))
+    }
 }

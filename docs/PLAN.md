@@ -53,7 +53,8 @@ Notify once per event, only if live/upcoming, within the chosen radius, and abov
 Location and chosen places never leave the phone, also with a server. What is read in notifications is not sent to the server either. No analytics. The X key is stored in app-private storage and excluded from backup.
 
 ## 7. Known limits
-- Place coordinates are approximate (about 1–2 km for some junctions).
+- Place coordinates are approximate (about 1–2 km for some junctions). There, a traffic reading may belong to another road.
+- Traffic (TomTom, only with a server and a key) has not been compared with real protests yet. The way to a destination is checked along the straight line; Waze links carry no road to avoid.
 - 0404, BeHadrei Haredim and Israel Hayom refuse automated reading; they are covered through Google News headlines only.
 - Found are public posts, plus, if switched on, what the phone itself is notified of (X, Telegram groups and channels, WhatsApp groups). One-to-one chats are not read.
 - About one alert in twenty is wrong and some protests are missed: 84% of the actionable posts in the held-out test set are recognised (EvalTest).

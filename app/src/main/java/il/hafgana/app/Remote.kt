@@ -43,7 +43,22 @@ class Remote(private val store: Store, private val clock: () -> Long = System::c
     }
     private fun failed(base: String, why: String): Answer { store.update { it.copy(server = (if (it.server.url == base) it.server else ServerState(base)).copy(error = why)) }; return Answer.FAILED }
 
-    private suspend fun get(url: String, key: String, wait: Int): Pair<Snapshot?, Long> = suspendCancellableCoroutine { k ->
+    /** How the roads at live protests move, or null when the server does not say. An older server has no such page. */
+    suspend fun traffic(): Map<String, Traffic>? {
+        val s = store.settings.value; val base = address(s.serverUrl) ?: return null
+        return try {
+            withContext(Dispatchers.IO) { ask("$base/v1/traffic", s.serverKey, 0) { res ->
+                val o = json.parseToJsonElement(Scanner.capped(res.body!!.byteStream()).decodeToString()).jsonObject.getValue("places").jsonObject
+                o.entries.take(500).mapNotNull { (k, v) -> runCatching { json.decodeFromJsonElement<Traffic>(v) }.getOrNull()?.takeIf { it.age >= 0 && it.kmh in 0..250 && it.clear in 0..250 }?.let { k to it } }.toMap()
+            } }
+        } catch (e: IOException) { null }
+    }
+
+    private suspend fun get(url: String, key: String, wait: Int): Pair<Snapshot?, Long> = ask(url, key, wait) { res ->
+        val at = res.header("X-Age")?.toLongOrNull() ?.takeIf { it >= 0 } ?: throw BadAnswer("Not a Hafgana Radar server")
+        (if (res.code == 204) null else read(Scanner.capped(res.body!!.byteStream()).decodeToString())) to at
+    }
+    private suspend fun <T> ask(url: String, key: String, wait: Int, read: (Response) -> T): T = suspendCancellableCoroutine { k ->
         val call = http.newBuilder().readTimeout(wait + 20L, TimeUnit.SECONDS).callTimeout(wait + 40L, TimeUnit.SECONDS).build()
             .newCall(Request.Builder().url(url).header("User-Agent", "HafganaRadar").apply { if (key.isNotEmpty()) header("X-Key", key) }.build())
         k.invokeOnCancellation { call.cancel() }
@@ -53,8 +68,7 @@ class Remote(private val store: Store, private val clock: () -> Long = System::c
                 val r = runCatching {
                     response.use { res ->
                         if (!res.isSuccessful) throw HttpError(res.code, null)
-                        val at = res.header("X-Age")?.toLongOrNull() ?.takeIf { it >= 0 } ?: throw BadAnswer("Not a Hafgana Radar server")
-                        (if (res.code == 204) null else read(Scanner.capped(res.body!!.byteStream()).decodeToString())) to at
+                        read(res)
                     }
                 }
                 r.fold({ k.resume(it) }, { k.resumeWithException(if (it is IOException) it else BadAnswer("Not a Hafgana Radar server")) })

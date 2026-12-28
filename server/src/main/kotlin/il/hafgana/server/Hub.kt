@@ -3,6 +3,7 @@ package il.hafgana.server
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import il.hafgana.app.*
+import il.hafgana.engine.Places
 import kotlinx.serialization.encodeToString
 import java.io.ByteArrayOutputStream
 import java.net.InetSocketAddress
@@ -19,7 +20,7 @@ import kotlin.concurrent.withLock
  * Hands the list to phones. A phone names the version it holds and waits; the answer comes the moment there is another one.
  * The phone sends no place and no identity: choosing what is near is done there.
  */
-class Hub(private val key: String = "", private val maxPhones: Int = 2_000, private val perAddress: Int = 20, private val clock: () -> Long = System::currentTimeMillis) {
+class Hub(private val key: String = "", private val maxPhones: Int = 2_000, private val perAddress: Int = 20, private val traffic: TrafficWatch? = null, private val clock: () -> Long = System::currentTimeMillis) {
     private class Ready(val rev: String, val json: ByteArray, val gz: ByteArray)
     private val lock = ReentrantLock()
     private val changed = lock.newCondition()
@@ -56,6 +57,8 @@ class Hub(private val key: String = "", private val maxPhones: Int = 2_000, priv
         if (x.requestMethod != "GET" && x.requestMethod != "HEAD") return text(x, 405, "GET only")
         when (x.requestURI.path) {
             "/v1/events" -> events(x)
+            "/v1/traffic" -> if (!allowed(x.requestHeaders.getFirst("X-Key"))) text(x, 401, "Wrong access code") else { x.responseHeaders["Content-Type"] = "application/json; charset=utf-8"; send(x, 200, JSON.encodeToString(TrafficList(traffic?.list().orEmpty())).encodeToByteArray()) }
+            "/traffic" -> page(x)
             "/health" -> text(x, if (fresh()) 200 else 503, if (scannedAt == 0L) "starting" else "last check ${(clock() - scannedAt) / 1000} s ago")
             "/" -> text(x, 200, "Hafgana Radar server. Enter this address in the app: Settings > Own server.")
             else -> text(x, 404, "Not found")
@@ -63,8 +66,22 @@ class Hub(private val key: String = "", private val maxPhones: Int = 2_000, priv
     }
     private fun fresh() = scannedAt > 0 && clock() - scannedAt < STALE
 
+    private fun allowed(code: String?) = key.isEmpty() || MessageDigest.isEqual(key.encodeToByteArray(), code.orEmpty().encodeToByteArray())
+
+    /** For the owner: what TomTom says at every protest, with a link to Waze at the same spot to compare by eye. */
+    private fun page(x: HttpExchange) {
+        val code = x.requestURI.rawQuery.orEmpty().split('&').firstOrNull { it.startsWith("code=") }?.let { runCatching { java.net.URLDecoder.decode(it.drop(5), "UTF-8") }.getOrNull() }
+        if (!allowed(code)) return text(x, 401, "Add ?code= and your access code to the address")
+        val t = traffic?.takeIf { it.on } ?: return text(x, 200, "Traffic is off: TOMTOM_KEY is not set")
+        val rows = t.list().entries.joinToString("") { (id, r) -> val p = Places[id]!!
+            "<tr><td>${p.en}</td><td>${r.flow}</td><td>${if (r.flow == Flow.UNSURE || r.flow == Flow.CLOSED) "" else "${r.kmh} of ${r.clear} km/h"}</td><td>${r.age / 60} min ago</td><td><a href=\"https://www.waze.com/live-map/directions?latlng=${p.lat}%2C${p.lon}\" rel=\"noreferrer\">Waze</a></td></tr>" }
+        x.responseHeaders["Content-Type"] = "text/html; charset=utf-8"
+        send(x, 200, ("<!doctype html><meta name=viewport content=\"width=device-width\"><title>Traffic</title><style>body{font:16px sans-serif;margin:20px}td{padding:6px 12px 6px 0}</style><h1>Traffic at live protests</h1><p>${t.summary()}</p>" +
+            (t.survey?.let { "<p>Survey: $it</p>" } ?: "") + (if (rows.isEmpty()) "<p>No live protest at a known junction or square right now.</p>" else "<table>$rows</table>") + "<p>Data: TomTom</p>").encodeToByteArray())
+    }
+
     private fun events(x: HttpExchange) {
-        if (key.isNotEmpty() && !MessageDigest.isEqual(key.encodeToByteArray(), x.requestHeaders.getFirst("X-Key").orEmpty().encodeToByteArray())) return text(x, 401, "Wrong access code")
+        if (!allowed(x.requestHeaders.getFirst("X-Key"))) return text(x, 401, "Wrong access code")
         // The host's own proxy adds the last address; what stands before it can be made up by the caller.
         val who = x.requestHeaders.getFirst("X-Forwarded-For")?.substringAfterLast(',')?.trim() ?: x.remoteAddress.address.hostAddress
         val mine = addresses.merge(who, 1, Int::plus)!!

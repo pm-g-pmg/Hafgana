@@ -50,7 +50,7 @@ fun Main(store: Store, opened: MutableState<String?>) {
 
     // The last event stays on screen while its page slides away.
     val shown = remember { mutableStateOf(event) }.apply { if (event != null) value = event }
-    AnimatedContent(event != null, Modifier.fillMaxSize(), transitionSpec = {
+    CompositionLocalProvider(LocalTraffic provides rememberTraffic(store, s)) { AnimatedContent(event != null, Modifier.fillMaxSize(), transitionSpec = {
         if (targetState) (slideInVertically(tween(260)) { it / 12 } + fadeIn(tween(200))) togetherWith fadeOut(tween(120))
         else fadeIn(tween(200)) togetherWith (slideOutVertically(tween(200)) { it / 12 } + fadeOut(tween(160)))
     }, label = "page") { detail ->
@@ -68,7 +68,7 @@ fun Main(store: Store, opened: MutableState<String?>) {
                 }
             }
         }
-    }
+    } }
 }
 
 /** Tabs at the bottom, or at the side when there is width to spare. */

@@ -31,16 +31,16 @@ import il.hafgana.engine.*
 /** Search for a city by its Hebrew or English name; [many] keeps the list open so that several can be ticked. */
 @Composable
 fun PlacePicker(title: String, chosen: Set<String>, many: Boolean, close: () -> Unit, pick: (String) -> Unit) =
-    Dialog(close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)) { PlaceList(title, chosen, many, close, pick) }
+    Dialog(close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)) { PlaceList(title, chosen, many, close, pick = pick) }
 
 @Composable
-internal fun PlaceList(title: String, chosen: Set<String>, many: Boolean, close: () -> Unit, pick: (String) -> Unit) {
+internal fun PlaceList(title: String, chosen: Set<String>, many: Boolean, close: () -> Unit, all: List<Place> = Places.cities, hint: String = t("Search city", "חיפוש עיר"), other: ((String) -> Unit)? = null, pick: (String) -> Unit) {
     val he = LocalHe.current; var q by rememberSaveable { mutableStateOf("") }
     val first = remember { chosen }
     val list = remember(q, he) {
         val w = Text.normalize(q)
         // What is already chosen stays at the top so that it can be removed without searching.
-        Places.cities.filter { w.isEmpty() || it.en.contains(w, true) || it.names.any { n -> n.contains(w) } }.sortedWith(compareBy({ it.id !in first }, { it.label(he) }))
+        all.filter { w.isEmpty() || it.en.contains(w, true) || it.names.any { n -> n.contains(w) } }.sortedWith(compareBy({ it.id !in first }, { it.label(he) }))
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.safeDrawingPadding().imePadding()) {
@@ -49,7 +49,7 @@ internal fun PlaceList(title: String, chosen: Set<String>, many: Boolean, close:
                 Text(title, Modifier.weight(1f).padding(start = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                 if (many) TextButton(close, Modifier.heightIn(min = 48.dp)) { Text(t("Done", "סיום")) }
             }
-            SearchField(q, { q = it }, Modifier.padding(horizontal = 16.dp).fillMaxWidth(), t("Search city", "חיפוש עיר"))
+            SearchField(q, { q = it }, Modifier.padding(horizontal = 16.dp).fillMaxWidth(), hint)
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 8.dp)) {
                 items(list, { it.id }) { p ->
                     val on = p.id in chosen
@@ -59,7 +59,13 @@ internal fun PlaceList(title: String, chosen: Set<String>, many: Boolean, close:
                         if (on) Glyph(R.drawable.ic_check, null, 22.dp, MaterialTheme.colorScheme.primary)
                     }
                 }
-                if (list.isEmpty()) item { Text(t("No city by that name. Try the nearest larger one.", "לא נמצאה עיר בשם הזה. נסו את העיר הגדולה הקרובה."), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                if (other != null && q.isNotBlank()) item("other") {
+                    Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton({ other(q) }, Modifier.heightIn(min = 48.dp)) { Glyph(R.drawable.ic_navigate, null, 18.dp); Spacer(Modifier.width(8.dp)); Text(t("Search “${q.trim()}” in Waze", "חיפוש „${q.trim()}” ב-Waze")) }
+                        Text(t("For an exact address. The way is then not checked for protests; choose the nearest city above for that.", "לכתובת מדויקת. במקרה זה הדרך אינה נבדקת; לבדיקה בחרו את העיר הקרובה ברשימה."), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                if (list.isEmpty() && other == null) item { Text(t("No city by that name. Try the nearest larger one.", "לא נמצאה עיר בשם הזה. נסו את העיר הגדולה הקרובה."), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
     }

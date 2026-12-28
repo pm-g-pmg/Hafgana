@@ -17,7 +17,7 @@ class ServerTest {
     private val pool = Executors.newCachedThreadPool()
     private val hubs = mutableListOf<Hub>()
     @AfterTest fun stop() { hubs.forEach { it.stop() }; pool.shutdownNow() }
-    private fun hub(key: String = "", max: Int = 100, each: Int = 100) = Hub(key, max, each) { now }.also { hubs += it }.let { it to it.start(0) }
+    private fun hub(key: String = "", max: Int = 100, each: Int = 100, traffic: TrafficWatch? = null) = Hub(key, max, each, traffic) { now }.also { hubs += it }.let { it to it.start(0) }
     private fun get(port: Int, path: String, vararg h: Pair<String, String>): Response = http.newCall(Request.Builder().url("http://localhost:$port$path").apply { h.forEach { header(it.first, it.second) } }.build()).execute()
     private fun state(vararg ids: String, items: Int = 1, ok: Boolean = true) = State(lastScan = now, health = mapOf("f" to Health(ok, items, null, now)), events = ids.map {
         ProtestEvent(it, "haifa", null, null, null, listOf(EventType.MARCH), Reason.OTHER, emptyList(), Legal.NOT_STATED, null, emptyList(), Tense.NOW, now, null, false, listOf(SourceRef("o", Category.NEWS, "https://a/$it", "הפגנה", now)), now) })

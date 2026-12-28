@@ -7,7 +7,7 @@ place, no location and no identity. If the server is down, each phone checks the
 ## Set up on Render (from a browser)
 1. Sign in at render.com with GitHub and give it access to this repository.
 2. **New › Blueprint**, choose the repository and the branch that contains `render.yaml`.
-3. `ACCESS_KEY`: any long password. `X_TOKEN`: leave empty, or paste the X key (never put it in this repository).
+3. `ACCESS_KEY`: any long password. `X_TOKEN`: leave empty, or paste the X key (never put it in this repository). `TOMTOM_KEY`: see below, or empty.
 4. When it is live, copy the `https://….onrender.com` address into the app: **Settings › Own server**, with the same access code.
 
 A free service sleeps after about 15 minutes in which no phone has asked it anything, and may be restarted at any time. It has no disk: after
@@ -20,6 +20,15 @@ Any Linux machine with 1 GB of memory, Docker, ports 80 and 443 open, and a name
 
 The https certificate is fetched and renewed by itself. The state is kept across restarts.
 
+## Traffic at protests
+With a key from TomTom the server reads, about every 5 minutes, how fast the main road nearest to each live protest moves, and the app shows it.
+Only places of protests are sent to TomTom, nothing about users. Readings are kept in memory and dropped after 20 minutes (a speed from before the protest: until it is over).
+1. Make a free account at developer.tomtom.com, open the dashboard, and copy the key (or create one there with the Traffic API switched on).
+2. Enter it as `TOMTOM_KEY` in the settings of the server. Never put it in this repository or in the app.
+3. To see how well TomTom covers Israel, set `TRAFFIC_SURVEY` to `1` for one start and open `https://<server>/traffic?code=<access code>`. The same page lists every live protest with a link to Waze to compare by eye.
+
+A reading made mostly from past weeks is reported as "not enough live data", never as moving traffic. Read TomTom's terms before giving the address to other people.
+
 ## Settings (environment variables)
 | Name | Default | |
 |---|---|---|
@@ -27,11 +36,15 @@ The https certificate is fetched and renewed by itself. The state is kept across
 | `X_TOKEN` | empty | Bearer token of the X API. Empty = X is not used and nothing is paid |
 | `X_DAILY_CAP` | 300 | Most X posts paid for per day (Israel time). Half is kept until after 16:00 |
 | `X_ACCOUNTS` | empty | X names, separated by commas, whose protest posts are all read; everybody else's only if they say where or when |
+| `TOMTOM_KEY` | empty | Key of the TomTom Traffic API. Empty = no traffic |
+| `TOMTOM_DAILY_CAP` | 2000 | Most requests to TomTom per day (UTC) |
+| `TRAFFIC_SURVEY` | empty | `1` = look at every junction once at the start (about 140 requests) |
 | `SCAN_SECONDS` / `FULL_SECONDS` | 60 / 300 | Rhythm of the direct sources / with Google News |
 | `DATA_DIR`, `PORT` | `/data`, 8080 | |
 
 ## Interface
 - `GET /v1/events?rev=R&wait=S` (header `X-Key`): the list as JSON as soon as it differs from version `R`, or 204 after `S` seconds (at most 300). `X-Age` = seconds since the last check.
+- `GET /v1/traffic` (header `X-Key`): readings by place. `GET /traffic?code=…`: the same as a page for the owner.
 - `GET /health`: 200 while checks succeed, 503 if none did for 15 minutes. Suitable for a free uptime monitor.
 
 X's developer terms limit passing posts on to others. Read them before giving the address of a server with an X key to other people.

@@ -66,6 +66,13 @@ object EventList {
         }
     }
 
+    /** In the smart order, live events within the chosen distance where the road was measured as jammed or closed come first. */
+    fun jamsFirst(sorted: List<ProtestEvent>, sort: Sort, now: Instant, here: Here?, radiusKm: Int, held: Set<String>): List<ProtestEvent> {
+        if (sort != Sort.SMART || held.isEmpty()) return sorted
+        val (first, rest) = sorted.partition { it.placeId in held && it.status(now) == Status.LIVE && (Ranker.distance(it, here) ?: 0.0) <= radiusKm }
+        return first + rest
+    }
+
     private fun groupKey(e: ProtestEvent, now: Instant) = "${e.status(now)}|${e.date}|${e.time}|${e.reason}|${e.types.first()}"
 
     /** [sorted] is already in the chosen order, which is kept inside every section and group. */

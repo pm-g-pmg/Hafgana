@@ -43,6 +43,15 @@ class RemoteTest {
         for (x in listOf("bnei", "haifa", "32.08", "34.83")) assertFalse(x, x in all)
     }
 
+    @Test fun trafficIsReadAndNeverInTheWay() = runBlocking {
+        val r = Remote(store)
+        server.enqueue(MockResponse().setBody("""{"places":{"geha":{"flow":"JAM","kmh":12,"clear":50,"before":45,"age":60,"new":1},"x":{"flow":"JAM","kmh":-4},"y":7,"z":{"flow":"FLYING"}}}"""))
+        val t = r.traffic()!!; assertEquals(Traffic(Flow.JAM, 12, 50, 45, 60), t["geha"]); assertFalse("x" in t || "y" in t); assertEquals(Flow.UNSURE, t["z"]!!.flow)
+        val q = server.takeRequest(); assertEquals("/v1/traffic", q.path); assertEquals("s", q.getHeader("X-Key"))
+        for (a in listOf(MockResponse().setResponseCode(404), MockResponse().setResponseCode(401), MockResponse().setBody("<html>"), MockResponse().setBody("[]"), MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))) { server.enqueue(a); assertNull(r.traffic()) }
+        assertNull(state.server.error); store.edit { it.copy(serverUrl = "") }; assertNull(r.traffic())
+    }
+
     @Test fun failuresKeepTheList() {
         server.enqueue(list("r1", event("e"))); fetch()
         for ((a, why) in listOf(MockResponse().setResponseCode(401) to "Wrong access code", MockResponse().setResponseCode(503) to "Server is starting", MockResponse().setBody("<html>hello") to "Not a Hafgana Radar server",
