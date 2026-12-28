@@ -6,3 +6,5 @@ Drawn in code, with real app screens showing made-up events. Needs Playwright wi
     ffmpeg -framerate 30 -i frames/%04d.jpg -i sound.wav -c:v libx264 -crf 18 -vf "scale=in_range=pc:out_range=tv,format=yuv420p" -c:a aac -shortest film.mp4
 
 All words are in `film.html`: the Hebrew ones where they are drawn, the English ones in the table at the top.
+
+A second film (28 s) shows the address search: add `address` to both commands (`node shoot.js full en address && python3 sound.py address`). Its words, timing and screens (`trip_*.png`) are in `address.js`.
