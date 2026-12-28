@@ -19,8 +19,9 @@ import kotlin.concurrent.withLock
 /**
  * Hands the list to phones. A phone names the version it holds and waits; the answer comes the moment there is another one.
  * The phone sends no place and no identity: choosing what is near is done there.
+ * Mobile networks put many customers behind one address, so the limit per address only stops a single caller from taking every connection.
  */
-class Hub(private val key: String = "", private val maxPhones: Int = 2_000, private val perAddress: Int = 20, private val traffic: TrafficWatch? = null, private val clock: () -> Long = System::currentTimeMillis) {
+class Hub(private val key: String = "", private val maxPhones: Int = 2_000, private val perAddress: Int = 500, private val traffic: TrafficWatch? = null, private val clock: () -> Long = System::currentTimeMillis) {
     private class Ready(val rev: String, val json: ByteArray, val gz: ByteArray)
     private val lock = ReentrantLock()
     private val changed = lock.newCondition()

@@ -39,6 +39,14 @@ class ServerTest {
         assertTrue(r.all { it.first == 200 }); assertTrue(r.maxOf { it.second - t } < 3_000_000_000, "slowest ${r.maxOf { it.second - t } / 1_000_000} ms"); Thread.sleep(100); assertEquals(0, h.waiting)
     }
 
+    @Test fun manyPhonesOfOneMobileNetworkAreServed() {
+        val h = Hub().also { hubs += it }; val p = h.start(0); h.publish(state("a")); val rev = JSON.decodeFromString<Snapshot>(get(p, "/v1/events").body!!.string()).rev
+        http.dispatcher.maxRequests = 300
+        val all = (1..200).map { pool.submit<Int> { get(p, "/v1/events?rev=$rev&wait=10", "X-Forwarded-For" to "5.5.5.5").use { it.code } } }
+        val end = System.nanoTime() + 9_000_000_000; while (h.waiting < 200 && System.nanoTime() < end) Thread.sleep(20)
+        assertEquals(200, h.waiting); h.publish(state("a", "b")); assertTrue(all.all { it.get(10, TimeUnit.SECONDS) == 200 })
+    }
+
     @Test fun aWaitEndsWithNothingNew() { val (h, p) = hub(); h.publish(state("a")); val rev = JSON.decodeFromString<Snapshot>(get(p, "/v1/events").body!!.string()).rev; val t = System.nanoTime(); assertEquals(204, get(p, "/v1/events?rev=$rev&wait=1").code); assertTrue(System.nanoTime() - t > 900_000_000) }
 
     @Test fun codeLimitsAndMethods() {

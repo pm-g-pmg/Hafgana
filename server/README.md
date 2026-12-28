@@ -44,6 +44,9 @@ A reading made mostly from past weeks is reported as "not enough live data", nev
 | `SCAN_SECONDS` / `FULL_SECONDS` | 60 / 300 | Rhythm of the direct sources / with Google News |
 | `DATA_DIR`, `PORT` | `/data`, 8080 | |
 
+## Limits
+At most 2,000 phones at once, and 500 from one internet address, because mobile networks put many customers behind the same one. A phone that is turned away checks the sources by itself.
+
 ## Interface
 - `GET /v1/events?rev=R&wait=S` (header `X-Key`): the list as JSON as soon as it differs from version `R`, or 204 after `S` seconds (at most 300). `X-Age` = seconds since the last check.
 - `GET /v1/traffic` (header `X-Key`): readings by place. `GET /traffic?code=…`: the same as a page for the owner.

@@ -1,6 +1,6 @@
 # Hafgana Radar — Privacy Policy
 
-Last updated: 24 December 2026
+Last updated: 28 December 2026
 
 Hafgana Radar ("the app") is developed by P M G. Contact:
 peretz5gutmann@gmail.com.
@@ -33,11 +33,14 @@ data.
 ## Network requests
 To find demonstration reports, the app downloads public feeds and pages
 from news sites and channels, and may use Google News search queries. These
-requests contain no personal data and no location. If you optionally
-connect the app to a server you run yourself, that server checks the same
-public sources and sends reports to your phone; it does not receive your
-location or notification content. If you optionally enter your own X
-(Twitter) API key, it is stored in the app's private storage, excluded from
+requests contain no personal data and no location.
+
+The app connects to our server to receive protest reports and traffic
+information. Your location, chosen places and notification content are not
+sent to it. As with any internet connection, the server and its hosting
+provider see your IP address.
+
+If you optionally enter your own X (Twitter) API key, it is stored in the app's private storage, excluded from
 backup, and used only to query X as you configured.
 
 ## Permissions
