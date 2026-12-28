@@ -56,7 +56,7 @@ class Store internal constructor(private val dir: File) : ScanStore {
     private val settingsCopy = AtomicFile(File(dir, "settings.bak.json"))
     private val stateFile = AtomicFile(File(dir, "state.json"))
     private val _settings = MutableStateFlow(read<Settings>(settingsFile) ?: read<Settings>(settingsCopy) ?: Settings())
-    private val _state = MutableStateFlow(read<State>(stateFile) ?: State())
+    private val _state = MutableStateFlow((read<State>(stateFile) ?: State()).let { s -> s.copy(events = s.events.filter { it.sound() }, own = s.own.filter { it.sound() }) })
     val settings: StateFlow<Settings> = _settings
     override val state: StateFlow<State> = _state
     override val x get() = settings.value.let { XConfig(it.xToken, it.xDailyCap) }

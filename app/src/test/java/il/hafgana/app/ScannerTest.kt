@@ -66,18 +66,41 @@ class ScannerTest {
 
     @Test fun telegramAsksOnlyForNewPostsInBetween() {
         answer = ::page; chatter(1L..50); val s = scanner(tg()); run(s); asked.clear(); repeat(3) { run(s) }
-        assertEquals(1, asked.count { it == "/s/ch" }); assertEquals(2, asked.count { it == "/s/ch?after=50" })
+        assertEquals(List(3) { "/s/ch?after=50" }, asked.toList())
         assertTrue("an empty increment is no failure", store.state.value.health["ch"]!!.ok)
     }
 
     @Test fun telegramNoticesEditsAndLowerNumbers() {
         answer = ::page; chatter(1L..50); channel[50] = plan; val s = scanner(tg()); run(s)
         val id = store.state.value.events.single().id; assertFalse(store.state.value.events.single().cancelled)
-        channel[50] = "ההפגנה מחר בשעה 19:00 בצומת קפלן בוטלה"; repeat(3) { run(s) }
+        channel[50] = "ההפגנה מחר בשעה 19:00 בצומת קפלן בוטלה"; repeat(3) { now += 5 * 60_000; run(s) }
         store.state.value.events.single().let { assertTrue(it.cancelled); assertEquals("same event", id, it.id) }
         // Channel recreated: numbers start again.
-        channel.clear(); chatter(1L..5); channel[6] = "מחר בשעה 19:00 הפגנה נגד הממשלה בצומת כרכור"; repeat(5) { run(s) } // a quiet channel is read whole again within five scans
+        channel.clear(); chatter(1L..5); channel[6] = "מחר בשעה 19:00 הפגנה נגד הממשלה בצומת כרכור"; repeat(6) { now += 5 * 60_000; run(s) }
         assertEquals(6L, store.state.value.memory.cursors["ch"]); assertTrue("karkur" in places())
+    }
+
+    @Test fun telegramsShortAnswerIsRead() {
+        chatter(1L..50); val json = kotlinx.serialization.json.JsonPrimitive("x")
+        answer = { r -> assertEquals("XMLHttpRequest", r.getHeader("X-Requested-With")); page(r).let { ok(kotlinx.serialization.json.JsonPrimitive(it.getBody()!!.readUtf8()).toString()) } }
+        val s = scanner(tg()); run(s); assertEquals(50L, store.state.value.memory.cursors["ch"]); assertTrue(json.isString)
+        run(s); assertTrue("nothing new is no failure", store.state.value.health["ch"]!!.ok); assertEquals(50L, store.state.value.memory.cursors["ch"])
+        channel[51] = plan; run(s); assertEquals(setOf("kaplan"), places())
+        answer = { ok("\"broken") }; run(s); assertFalse(store.state.value.health["ch"]!!.ok); assertEquals(51L, store.state.value.memory.cursors["ch"])
+    }
+
+    /** What a day costs: whole pages only as often as edits matter. */
+    @Test fun wholePagesAreReadOnlyWhereSomethingIsOn() {
+        fun whole(hours: Int, each: () -> Unit = {}): Int { val s = scanner(tg()); run(s); asked.clear(); repeat(hours * 12) { now += 5 * 60_000; each(); run(s) }; return asked.count { it == "/s/ch" } }
+        answer = ::page; chatter(1L..50); assertEquals("silent", 2, whole(7))
+        var n = 50L; assertEquals("chatting", 6, whole(6) { channel[++n] = "שלום $n" })
+        channel[++n] = plan; assertTrue("reports something that is coming", whole(2) in 7..8)
+    }
+
+    @Test fun searchesLookBackADayEveryFourHours() {
+        answer = { ok(feed()) }; val g = Feed("g", "g", Kind.GOOGLE, Category.NEWS, server.url("/g").toString() + "?w=WINDOW", emptyList()); val s = scanner(g)
+        repeat(8 * 12) { run(s); now += 5 * 60_000 }; assertEquals(2, asked.count { "1d" in it }); assertEquals(94, asked.count { "3h" in it })
+        now += 3 * ProtestEvent.HOUR; asked.clear(); run(s); assertTrue("after a gap", "1d" in asked.single())
     }
 
     @Test fun marksAreOnlySavedTogetherWithTheEvents() {
@@ -202,7 +225,7 @@ class ScannerTest {
 
     @Test fun outletNamesAndLongTextsAreTamed() {
         val p = Scanner.tame(Post("yn\u202eet\n" + "x".repeat(500), Category.NEWS, "https://a", "a".repeat(1_000_000), Instant.now()))
-        assertTrue(p.outlet.startsWith("ynetx")); assertEquals(60, p.outlet.length); assertEquals(8_000, p.text.length)
+        assertTrue(p.outlet.startsWith("ynetx")); assertEquals(60, p.outlet.length); assertEquals(5_000, p.text.length)
         assertTrue(Catalog.sites.all { Scanner.tame(Post(it.name, it.category, "https://a", "", Instant.now())).outlet == it.name })
     }
 

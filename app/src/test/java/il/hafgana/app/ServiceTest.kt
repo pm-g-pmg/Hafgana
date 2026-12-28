@@ -100,6 +100,23 @@ class ServiceTest {
         assertNull(alarms.peekNextScheduledAlarm())
     }
 
+    @Test fun theFirstCheckSavesWhatIsReadDirectlyFirst() {
+        val seen = java.util.Collections.synchronizedList(mutableListOf<Pair<String, Long>>())
+        server.dispatcher = object : Dispatcher() { override fun dispatch(request: RecordedRequest): MockResponse { seen += request.path!! to store.state.value.lastScan; return MockResponse().setBody("<rss><channel><item><title>שלום</title><link>https://a.b/1</link><pubDate>${java.time.ZonedDateTime.now().format(java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME)}</pubDate></item></channel></rss>") } }
+        app.testScanner = Scanner(store, tmp.newFolder(), listOf(Feed("g", "g", Kind.GOOGLE, Category.NEWS, server.url("/g").toString(), listOf("g")), Feed("r", "r", Kind.RSS, Category.NEWS, server.url("/r").toString(), listOf("r"))))
+        service(); until("scan") { scans() == 1 && !store.scanning.value }
+        assertEquals("/r", seen[0].first); assertTrue("saved before the searches", seen.first { it.first == "/g" }.second > 0)
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(5)); seen.clear(); service(); until("second") { scans() == 2 && !store.scanning.value }; assertEquals("later checks run once", 1, seen.count { it.first == "/r" })
+    }
+
+    @Test fun switchedOffBeforeTheServiceIsUp() {
+        // The start is still on its way when checking is switched off: Android must see the notification before the service ends.
+        assertTrue(ScanService.start(app)); store.edit { it.copy(monitoring = false) }; ScanService.stop(app)
+        assertNull("not taken back from outside", shadowOf(app).nextStoppedService)
+        val s = Robolectric.buildService(ScanService::class.java).create().also { live = it }.get(); assertNotNull(shadowOf(s).lastForegroundNotification)
+        s.onStartCommand(Intent(), 0, 1); assertTrue(shadowOf(s).isStoppedBySelf); assertNull(alarms.peekNextScheduledAlarm()); assertEquals(0, scans())
+    }
+
     @Test fun offlineIsRetriedAsSoonAsTheNetworkIsBack() {
         net = false; service(); until("offline") { scans() == 1 && !store.scanning.value }; assertEquals(0L, store.state.value.lastScan); Thread.sleep(200)
         val cm = app.getSystemService(ConnectivityManager::class.java); net = true

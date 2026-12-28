@@ -38,7 +38,10 @@ object Places {
         Triple("savidor", "סבידור", "(?<![א-ת\"'])(ו?[בלמ]?)סבידור(?![א-ת\"'])"),
     )
 
-    private class Name(val place: Place, val regex: Regex, val length: Int, /** Must occur for the pattern to match; checking it first saves most of the work. */ val core: String, val english: Boolean)
+    private class Name(val place: Place, pattern: String, val length: Int, /** Must occur for the pattern to match; checking it first saves most of the work. */ val core: String, val english: Boolean) {
+        /** Built when the name first turns up; most names never do. */
+        val regex by lazy { Regex(pattern) }
+    }
     private val names: List<Name> = all.flatMap { p ->
         p.names.map { n ->
             val body = Regex.escape(n.replace('-', ' ')).replace(" ", "\\E[\\s-]+\\Q")
@@ -47,9 +50,9 @@ object Places {
                 in streetLike -> "(?<![א-ת\"'])((?:ו?[במל])?)$body(?![א-ת\"'])$NOT_STREET"
                 else -> "(?<![א-ת\"'])([ושכ]?[במלה]?)$body(?![א-ת\"'])"
             }
-            Name(p, Regex(rx), n.length, n.replace('-', ' ').substringBefore(' '), false)
-        } + p.en.substringBefore(" /").substringBefore(",").substringBefore(" (").let { Name(p, Regex("(?i)(?<![a-z])((?:in |at |near )?)" + Regex.escape(it) + "(?![a-z])"), p.en.length, it, true) }
-    }.plus(short.mapNotNull { (id, core, rx) -> byId[id]?.let { Name(it, Regex(rx), core.length, core, false) } }).sortedByDescending { it.length }
+            Name(p, rx, n.length, n.replace('-', ' ').substringBefore(' '), false)
+        } + p.en.substringBefore(" /").substringBefore(",").substringBefore(" (").let { Name(p, "(?i)(?<![a-z])((?:in |at |near )?)" + Regex.escape(it) + "(?![a-z])", p.en.length, it, true) }
+    }.plus(short.mapNotNull { (id, core, rx) -> byId[id]?.let { Name(it, rx, core.length, core, false) } }).sortedByDescending { it.length }
 
     /** Finds places, longest name first, so that "צומת מודיעין" is never also read as the city. */
     fun find(text: String): List<PlaceHit> {

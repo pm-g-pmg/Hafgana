@@ -75,10 +75,9 @@ class Remote(private val store: Store, private val clock: () -> Long = System::c
         /** Events of a kind this version does not know are left out; the others are kept. */
         internal fun read(text: String): Snapshot {
             val o = json.parseToJsonElement(text).jsonObject
-            val events = o.getValue("events").jsonArray.mapNotNull { runCatching { json.decodeFromJsonElement<ProtestEvent>(it) }.getOrNull() }.filter(::sound).map(::tame).distinctBy { it.id }.take(State.MAX_EVENTS)
+            val events = o.getValue("events").jsonArray.mapNotNull { runCatching { json.decodeFromJsonElement<ProtestEvent>(it) }.getOrNull() }.filter { it.sound() }.map(::tame).distinctBy { it.id }.take(State.MAX_EVENTS)
             return json.decodeFromJsonElement<Snapshot>(JsonObject(o - "events")).copy(events = events)
         }
-        private fun sound(e: ProtestEvent) = e.id.length in 1..100 && e.types.isNotEmpty() && e.sources.isNotEmpty() && runCatching { e.localDate; e.start; e.endTime?.let(java.time.LocalTime::parse) }.isSuccess
         private fun tame(e: ProtestEvent) = e.copy(sources = e.sources.take(30).map { it.copy(outlet = it.outlet.take(60), snippet = it.snippet.take(1000), url = it.url.takeIf { u -> u.length <= 2000 && (u.startsWith("https://") || u.startsWith("http://")) }.orEmpty()) }, organizers = e.organizers.take(10).map { it.take(80) }, roads = e.roads.take(20).map { it.take(20) }, legalEvidence = e.legalEvidence?.take(300))
 
         /** The server's list replaces the one here; what this phone found by itself is added, and what the user was told about is not told again. */

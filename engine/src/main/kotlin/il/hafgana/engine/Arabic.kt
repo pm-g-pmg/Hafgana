@@ -13,7 +13,7 @@ internal object Arabic {
     private fun fold(s: String) = s.replace(marks, "").replace(Regex("[أإآٱ]"), "ا").replace('ى', 'ي').replace('ة', 'ه').replace('ؤ', 'و').replace('ئ', 'ي')
         .map { if (it in '٠'..'٩') '0' + (it - '٠') else it }.joinToString("")
 
-    private class Word(val core: String, val regex: Regex, val hebrew: String)
+    private class Word(val core: String, pattern: String, val hebrew: String) { val regex by lazy { Regex(pattern) } }
 
     private val words: List<Word> by lazy {
         Places.resource("arabic.tsv").lineSequence().filter { it.isNotBlank() && !it.startsWith("#") }.flatMap { l ->
@@ -22,8 +22,8 @@ internal object Arabic {
             c[1].split('|').map { a ->
                 val name = fold(a)
                 // و "and", ب "in", ل "to", ال "the" are written together with the word, as in Hebrew.
-                if (place == null) Word(name, Regex("(?<![\\u0621-\\u064A])و?(?:ال|ب|ل|لل|بال)?${Regex.escape(name)}(?![\\u0621-\\u064A])"), " ${c[2]} ")
-                else Word(name, Regex("(?<![\\u0621-\\u064A])(?:(?:في|امام|قرب|عند) (?:مدينه |قريه |بلده )?|و?ب)?${Regex.escape(name)}(?![\\u0621-\\u064A])"), " " + (if (place.kind == "city") "ב" else "") + place.he + " ")
+                if (place == null) Word(name, "(?<![\\u0621-\\u064A])و?(?:ال|ب|ل|لل|بال)?${Regex.escape(name)}(?![\\u0621-\\u064A])", " ${c[2]} ")
+                else Word(name, "(?<![\\u0621-\\u064A])(?:(?:في|امام|قرب|عند) (?:مدينه |قريه |بلده )?|و?ب)?${Regex.escape(name)}(?![\\u0621-\\u064A])", " " + (if (place.kind == "city") "ב" else "") + place.he + " ")
             }
         }.sortedByDescending { it.core.length }.toList()
     }

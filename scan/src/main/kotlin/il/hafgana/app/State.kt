@@ -17,6 +17,8 @@ data class ScanRecord(val at: Long, val ok: Int, val failed: Int, val online: Bo
 @Serializable
 data class ScanMemory(
     val lastDeep: Long = 0,
+    /** When the searches last looked back a whole day. */
+    val lastWide: Long = 0,
     val turn: Int = 0,
     /** Highest post number read per Telegram channel. */
     val cursors: Map<String, Long> = emptyMap(),

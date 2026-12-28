@@ -9,14 +9,14 @@ android {
     namespace = "il.hafgana.app"
     compileSdk = 35
     buildToolsVersion = "35.0.0"
-    defaultConfig { applicationId = "il.hafgana.radar"; minSdk = 26; targetSdk = 35; versionCode = 4; versionName = "2.1" }
+    defaultConfig { applicationId = "il.hafgana.radar"; minSdk = 26; targetSdk = 35; versionCode = 5; versionName = "2.2" }
     signingConfigs {
         if (keys.isNotEmpty()) create("release") {
             storeFile = rootProject.file(keys.getProperty("storeFile")); storePassword = keys.getProperty("storePassword")
             keyAlias = keys.getProperty("keyAlias"); keyPassword = keys.getProperty("keyPassword")
         }
     }
-    buildTypes { release { isMinifyEnabled = false; signingConfig = signingConfigs.findByName("release") } }
+    buildTypes { release { isMinifyEnabled = true; isShrinkResources = true; proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"); signingConfig = signingConfigs.findByName("release") } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }

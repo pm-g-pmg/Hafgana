@@ -18,6 +18,12 @@ internal fun event(id: String, place: String? = "geha", now: Instant = Instant.n
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class StoreTest {
+    @Test fun aDamagedEventIsLeftOut() {
+        val d = tmp.newFolder(); val good = event("good", "kaplan")
+        Store(d).update { it.copy(events = listOf(good, event("bad", "kaplan").copy(date = "2026-02-31"), event("none", "kaplan").copy(sources = emptyList())), own = emptyList()) }
+        assertEquals(listOf("good"), Store(d).state.value.events.map { it.id })
+    }
+
     @get:Rule val tmp = TemporaryFolder()
     private val dir get() = tmp.root
 

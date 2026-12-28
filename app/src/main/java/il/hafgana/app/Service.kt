@@ -47,13 +47,19 @@ class App : Application() {
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch { store.settings.drop(1).collect { runCatching { Widget.update(this@App); Notifier.channels(this@App) } } }
     }
 
+    internal companion object { const val LONGEST = 160_000L }
+
     /** One complete check: position, sources, alerts, widget. Null when another check is already running. */
     suspend fun check(force: Boolean): Scanner.Result? {
         Locator.refresh(this, store)
         val r = fromServer() ?: run {
             // After checking by itself the phone's list is no longer the one the server knows.
             if (store.state.value.server.rev.isNotEmpty()) store.update { it.copy(server = it.server.copy(rev = "")) }
-            withTimeoutOrNull(if (store.settings.value.serverUrl.isEmpty()) 110_000 else 80_000) { scanner.scan(force) }
+            withTimeoutOrNull(if (store.settings.value.serverUrl.isEmpty()) LONGEST else 100_000) {
+                // The very first check is the longest. What is read directly comes first and is saved, so that the list fills early and a slow phone loses nothing.
+                val first = store.state.value.lastScan == 0L && scanner.scan(quick = true)?.offline == false
+                scanner.scan(force || first)
+            }
         }
         Notifier.alert(this, store); Widget.update(this)
         return r
@@ -113,18 +119,22 @@ class ScanService : Service() {
 
     override fun onCreate() {
         super.onCreate(); live = this
+        // Android ends the app if a service that was asked for is stopped before it has shown its notification, for example by a quick on and off.
+        runCatching { foreground() }
         runCatching { getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(network) }
         val store = Store.get(this)
         // A line held open to the user's server, so that news arrives at once instead of at the next check.
         scope.launch { store.settings.map { listOf(it.serverUrl, it.serverKey, "${it.monitoring}", "${it.lessOnMobile}") }.distinctUntilChanged().collectLatest { if (it[0].isNotEmpty() && store.settings.value.monitoring) listen(application as App) } }
     }
 
+    private fun foreground() = ServiceCompat.startForeground(this, 1, Notifier.ongoing(this, Store.get(this)), if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0)
+
     override fun onStartCommand(i: Intent?, flags: Int, startId: Int): Int {
         val store = Store.get(this)
         // Next wake-up first, so that neither a refused start nor a kill during the scan can end the chain.
         if (store.settings.value.monitoring) { schedule(this, Net.interval(this)); ScanJob.guard(this) }
         try {
-            ServiceCompat.startForeground(this, 1, Notifier.ongoing(this, store), if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0)
+            foreground()
         } catch (e: RuntimeException) { Log.w(TAG, "Foreground start refused", e); if (store.settings.value.monitoring) ScanJob.now(this); stopSelf(); return START_NOT_STICKY }
         // After a kill Android restarts the service with a null intent.
         val force = i?.getBooleanExtra("force", false) ?: false
@@ -133,15 +143,25 @@ class ScanService : Service() {
         return if (store.settings.value.monitoring) START_STICKY else START_NOT_STICKY
     }
 
+    /** While the phone is awake the service also keeps the time itself: without the battery exemption Android may deliver alarms many minutes late. */
+    private var ticker: Job? = null
+    @Synchronized private fun tick(passed: Long) {
+        ticker?.cancel()
+        ticker = scope.launch {
+            delay((Net.interval(this@ScanService) * 60_000L - passed + 5_000).coerceAtLeast(10_000))
+            if (Store.get(this@ScanService).settings.value.monitoring) { schedule(this@ScanService, Net.interval(this@ScanService)); check(false) }
+        }
+    }
+
     /** Runs one check. Opening the app again and again does not repeat it within two minutes. */
     private fun check(force: Boolean) {
         val app = application as App; val store = app.store
         val since = SystemClock.elapsedRealtime() - lastCheck
         if (!force && !waiting && lastCheck != 0L && since < RECENT) {
-            schedule(this, Net.interval(this), since); return
+            schedule(this, Net.interval(this), since); tick(since); return
         }
-        lastCheck = SystemClock.elapsedRealtime()
-        val lock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "hafgana:scan").apply { setReferenceCounted(false); acquire(130_000) }
+        lastCheck = SystemClock.elapsedRealtime(); tick(0)
+        val lock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "hafgana:scan").apply { setReferenceCounted(false); acquire(App.LONGEST + 20_000) }
         scope.launch {
             try {
                 val r = app.check(force)
@@ -208,7 +228,8 @@ class ScanService : Service() {
         }
         fun stop(c: Context) {
             c.getSystemService(AlarmManager::class.java).cancel(alarm(c)); ScanJob.cancel(c)
-            c.stopService(Intent(c, ScanService::class.java))
+            // Without a running service a start may still be on its way; it ends itself when it finds checking switched off.
+            live?.stopSelf()
         }
 
         @SuppressLint("MissingPermission", "ScheduleExactAlarm")

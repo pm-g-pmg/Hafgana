@@ -69,6 +69,8 @@ data class ProtestEvent(
     val sources: List<SourceRef>,
     val firstSeen: Long,
 ) {
+    /** False for an entry that would make every screen that shows it fail, such as one from a damaged file. */
+    fun sound(): Boolean = id.length in 1..100 && types.isNotEmpty() && sources.isNotEmpty() && runCatching { localDate; time?.let(LocalTime::parse); endTime?.let(LocalTime::parse) }.isSuccess
     val localDate: LocalDate? get() = date?.let(LocalDate::parse)
     val start: Instant? get() = if (date != null && time != null) localDate!!.atTime(LocalTime.parse(time)).atZone(ISRAEL).toInstant() else null
     val lastReport: Long get() = sources.maxOf { it.published }

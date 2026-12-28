@@ -5,6 +5,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.serialization.json.Json
 import okhttp3.*
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -42,8 +43,18 @@ class Scanner(
     /** What a direct feed held when last read, how often in a row that was nothing new, its size, and at which scan. */
     private class Pace(val mark: Any, val same: Int, val size: Int, val turn: Int)
     private val pace = ConcurrentHashMap<String, Pace>()
-    /** The scan in which the newest page of a channel was last read whole. */
-    private val whole = ConcurrentHashMap<String, Int>()
+    /** When the newest page of a channel was last read whole, and its newest post then. */
+    private class Whole(val at: Long, val top: Long)
+    private val whole = ConcurrentHashMap<String, Whole>()
+    /**
+     * A whole page is only needed to notice edited and cancelled posts, and costs a hundred times more than asking for what is new. So channels
+     * that report something current ([busy]) are reread every third scan, those with new posts every hour, and silent ones every three hours.
+     */
+    private fun rereads(f: Feed, last: Long, busy: Boolean, spread: Boolean, deep: Boolean): Boolean {
+        val w = whole[f.id] ?: return deep || busy && spread
+        val age = clock() - w.at
+        return age < 0 || age >= if (busy) TURNS * 5 * MINUTE - MINUTE else if (last > w.top) ProtestEvent.HOUR else 3 * ProtestEvent.HOUR
+    }
     /** To save data, channels where nothing happens and very large feeds are read every second or third scan; police and traffic always. */
     private fun rests(f: Feed, turn: Int): Boolean {
         if (f.kind == Kind.GOOGLE || f.category == Category.POLICE || f.category == Category.TRAFFIC) return false
@@ -84,7 +95,7 @@ class Scanner(
 
         /** A feed is not trusted to keep names and texts short or free of characters that turn the writing direction around. */
         fun tame(p: Post): Post = p.copy(outlet = p.outlet.filter { !it.isISOControl() && Character.getType(it) != Character.FORMAT.toInt() }.trim().take(60), text = p.text.take(MAX_TEXT))
-        private const val MAX_TEXT = 8_000
+        private const val MAX_TEXT = 5_000
         private const val REMEMBERED = 4_000
 
         /** A corrected post keeps its address, which the merger takes as "already known". Here the old wording gives way to the new one. */
@@ -123,7 +134,8 @@ class Scanner(
     private suspend fun run(force: Boolean, quick: Boolean): Result = coroutineScope {
         val t0 = clock()
         fun ended(ok: Int, failed: Int, online: Boolean) = ScanRecord(t0, ok, failed, online, (clock() - t0).coerceAtLeast(0))
-        fun log(s: State, r: ScanRecord) = s.scans.filter { t0 - it.at in 0..24 * ProtestEvent.HOUR } + r
+        // Only complete checks are listed.
+        fun log(s: State, r: ScanRecord) = if (quick) s.scans else s.scans.filter { t0 - it.at in 0..24 * ProtestEvent.HOUR } + r
         if (!online()) { store.update { it.copy(scans = log(it, ended(0, 0, false))) }; return@coroutineScope Result(emptyList(), 0, 0, true) }
 
         val now = Instant.ofEpochMilli(t0)
@@ -132,6 +144,8 @@ class Scanner(
         /** Also true when the clock was set back. */
         fun older(t: Long, ms: Long) = t0 - t !in 0..ms
         val deep = force || !quick && older(mem.lastDeep, ProtestEvent.HOUR)
+        val wide = deep && older(mem.lastWide, 4 * ProtestEvent.HOUR)
+        val busy = before.events.filter { it.status(now) != Status.ENDED }.flatMap { e -> e.sources.mapNotNull { s -> s.url.takeIf { it.startsWith("https://t.me/") }?.substring(13)?.substringBefore('/')?.lowercase() } }.toSet()
         // After a break of an hour or more every search is made at once, instead of one third of them.
         val everything = force || !quick && (mem.turn == 0 || older(before.lastScan, ProtestEvent.HOUR))
         val group = mem.turn % TURNS
@@ -156,16 +170,15 @@ class Scanner(
                         if (waiting(f)) return@withPermit emptyList()
                         try {
                             val last = mem.cursors[f.id]
-                            // Every third scan rereads the newest page of a channel, to notice edited and cancelled posts.
-                            val full = deep || last == null || before.health[f.id]?.ok == false || (whole[f.id]?.let { mem.turn - it !in 0 until TURNS } ?: ((n + mem.turn) % TURNS == 0))
+                            val full = last == null || before.health[f.id]?.ok == false || f.kind == Kind.TELEGRAM && rereads(f, last, f.id.lowercase() in busy, (n + mem.turn) % TURNS == 0, deep)
                             var size = 0
                             val page = when (f.kind) {
                                 Kind.TELEGRAM -> telegram(f, last, full, now)
                                 // A search missed for hours must look back further than the usual three.
-                                Kind.GOOGLE -> Page(Parsers.parse(get(f.url(deep || older(mem.read[f.id] ?: 0, 2 * ProtestEvent.HOUR), null)), f))
+                                Kind.GOOGLE -> Page(Parsers.parse(get(f.url(wide || older(mem.read[f.id] ?: 0, 2 * ProtestEvent.HOUR), null)), f))
                                 else -> { val body = get(f.url); size = body.length; Page(Parsers.parse(body, f)) }
                             }
-                            if (full && f.kind == Kind.TELEGRAM) whole[f.id] = mem.turn
+                            if (full && f.kind == Kind.TELEGRAM) whole[f.id] = Whole(t0, page.cursor ?: last ?: 0)
                             if (f.kind != Kind.GOOGLE) {
                                 val mark: Any = page.cursor ?: last ?: page.posts.map { it.url }.toSet(); val p = pace[f.id]
                                 pace[f.id] = Pace(mark, if (p?.mark == mark) p.same + 1 else 0, size, mem.turn)
@@ -211,7 +224,7 @@ class Scanner(
             s.copy(events = Merger.merge(revise(s.events, fresh), fresh, now), health = (s.health + health).filterKeys { it in known },
                 // Only a scan that reached something counts as a scan.
                 lastScan = if (ok.isNotEmpty()) t0 else s.lastScan, xSince = fromX.since ?: s.xSince, scans = log(s, ended(ok.size, health.size - ok.size, true)),
-                memory = m.copy(lastDeep = if (deep && ok.isNotEmpty()) t0 else m.lastDeep, turn = if (m.turn >= TURNS * 1000 - 1) TURNS else m.turn + 1,
+                memory = m.copy(lastDeep = if (deep && ok.isNotEmpty()) t0 else m.lastDeep, lastWide = if (wide && ok.isNotEmpty()) t0 else m.lastWide, turn = if (m.turn >= TURNS * 1000 - 1) TURNS else m.turn + 1,
                     cursors = (m.cursors + cursors).filterKeys { it in known }, read = (m.read + ok.associateWith { t0 }).filterKeys { it in known }, paused = paused.toMap(), articles = m.articles + articles))
         }
         Result(fresh, ok.size, health.size - ok.size)
@@ -223,7 +236,7 @@ class Scanner(
      */
     private suspend fun telegram(f: Feed, last: Long?, full: Boolean, now: Instant): Page {
         fun ids(html: String) = postId.findAll(html).mapNotNull { it.groupValues[1].toLongOrNull() }.toList()
-        val html = get(f.url(full, last))
+        val html = page(f.url(full, last))
         var ids = ids(html)
         val posts = Parsers.parse(html, f).toMutableList()
         if (last == null || ids.isEmpty()) return Page(posts, ids.maxOrNull())
@@ -232,7 +245,7 @@ class Scanner(
             try {
                 repeat(4) {
                     if (ids.size < FULL_PAGE || ids.isEmpty()) return Page(posts, maxOf(top, last))
-                    val more = get(f.url(false, top)); ids = ids(more)
+                    val more = page(f.url(false, top)); ids = ids(more)
                     if ((ids.maxOrNull() ?: 0) <= top) return Page(posts, maxOf(top, last))
                     posts += Parsers.parse(more, f); top = ids.max()
                 }
@@ -243,12 +256,18 @@ class Scanner(
             var low = ids.min()
             repeat(4) {
                 if (low <= last + 1 || top <= last || posts.any { it.published < now.minusSeconds(48 * 3600) }) return Page(posts, top)
-                val more = get("${f.url}?before=$low"); ids = ids(more)
+                val more = page("${f.url}?before=$low"); ids = ids(more)
                 if ((ids.minOrNull() ?: low) >= low) return Page(posts, top)
                 posts += Parsers.parse(more, f); low = ids.min()
             }
         } catch (e: IOException) { return Page(posts, last) }
         return Page(posts, top)
+    }
+
+    /** Asked the way the preview page asks for more posts by itself, Telegram sends only these (22 bytes when there are none) instead of a whole page. */
+    private suspend fun page(url: String): String {
+        val a = get(url, posts = true)
+        return if (a.startsWith("\"")) try { Json.decodeFromString<String>(a) } catch (e: IllegalArgumentException) { throw BadAnswer("Unreadable answer") } else a
     }
 
     /** Opens the few new articles whose headline promises places, on sites whose own feed we read. A page that fails three times is given up. */
@@ -273,13 +292,13 @@ class Scanner(
         return fresh.isNotEmpty()
     }
 
-    private suspend fun get(url: String, token: String? = null): String = suspendCancellableCoroutine { k ->
+    private suspend fun get(url: String, token: String? = null, posts: Boolean = false): String = suspendCancellableCoroutine { k ->
         val r = Request.Builder().url(url).header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36")
             .header("Accept-Language", "he,en;q=0.7")
             // max-age=0 always asks the server, with If-None-Match / If-Modified-Since, so that a feed is neither stale nor downloaded twice.
             // Answers to the user's own key are not kept on disk.
             .cacheControl(if (token == null) CacheControl.Builder().maxAge(0, TimeUnit.SECONDS).build() else CacheControl.Builder().noStore().build())
-            .apply { token?.let { header("Authorization", "Bearer $it") } }.build()
+            .apply { token?.let { header("Authorization", "Bearer $it") }; if (posts) header("X-Requested-With", "XMLHttpRequest") }.build()
         val call = http.newCall(r)
         k.invokeOnCancellation { call.cancel() }
         call.enqueue(object : Callback {
