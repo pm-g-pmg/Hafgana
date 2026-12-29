@@ -2,12 +2,12 @@
 #
 # Before the first run, in Codemagic:
 #   1. Team integrations > Developer Portal: add the App Store Connect API key
-#      and put the name you gave it below (integrations.app_store_connect).
-#   2. Environment variables, group "hafgana_ios":
-#        DEVELOPMENT_TEAM         RSCTRJY677
-#        CERTIFICATE_PRIVATE_KEY  RSA private key of the distribution
-#                                 certificate, marked Secret. A new key is fine:
-#                                 the certificate is then created from it.
+#      under the name used below (integrations.app_store_connect).
+#   2. Environment variables, group "hafgana_ios": DEVELOPMENT_TEAM = RSCTRJY677
+#   3. Code signing identities: the Apple Distribution certificate
+#      (hafgana_distribution) and an App Store provisioning profile for
+#      il.hafgana.radar made with that certificate. Codemagic finds both by
+#      itself (ios_signing below), but it does not create the profile.
 # Keys live in Codemagic only, never in this repository.
 workflows:
   ios-testflight:
@@ -15,36 +15,30 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 60
     integrations:
-      # PLACEHOLDER: the name from step 1.
-      app_store_connect: REPLACE_WITH_CODEMAGIC_INTEGRATION_NAME
+      app_store_connect: hafgana_asc
     environment:
       groups:
         - hafgana_ios
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: il.hafgana.radar
       xcode: latest
       vars:
         XCODE_PROJECT: ios/HafganaRadar.xcodeproj
         XCODE_SCHEME: HafganaRadar
-        BUNDLE_ID: il.hafgana.radar
     scripts:
       - name: Check the settings
         script: |
           : "${DEVELOPMENT_TEAM:?is missing from the group hafgana_ios}"
-          : "${CERTIFICATE_PRIVATE_KEY:?is missing from the group hafgana_ios}"
       - name: Install XcodeGen
         script: brew install xcodegen
       - name: Generate Xcode project
         script: |
           cd ios
           xcodegen generate
+      # Codemagic has put the certificate and the profile in place by now.
       - name: Set up code signing
-        script: |
-          set -e
-          keychain initialize
-          app-store-connect fetch-signing-files "$BUNDLE_ID" \
-            --type IOS_APP_STORE \
-            --create
-          keychain add-certificates
-          xcode-project use-profiles --project "$XCODE_PROJECT"
+        script: xcode-project use-profiles --project "$XCODE_PROJECT"
       - name: Build IPA
         script: |
           xcode-project build-ipa \
