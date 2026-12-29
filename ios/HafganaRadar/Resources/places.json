@@ -1,0 +1,3476 @@
+[
+ {
+  "id": "jerusalem",
+  "en": "Jerusalem",
+  "he": "ירושלים",
+  "lat": 31.778,
+  "lon": 35.225,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "tel_aviv",
+  "en": "Tel Aviv",
+  "he": "תל אביב",
+  "lat": 32.08,
+  "lon": 34.781,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "haifa",
+  "en": "Haifa",
+  "he": "חיפה",
+  "lat": 32.794,
+  "lon": 34.99,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "beer_sheva",
+  "en": "Beersheba",
+  "he": "באר שבע",
+  "lat": 31.252,
+  "lon": 34.791,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "bnei_brak",
+  "en": "Bnei Brak",
+  "he": "בני ברק",
+  "lat": 32.084,
+  "lon": 34.834,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "bet_shemesh",
+  "en": "Beit Shemesh",
+  "he": "בית שמש",
+  "lat": 31.747,
+  "lon": 34.988,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "ashdod",
+  "en": "Ashdod",
+  "he": "אשדוד",
+  "lat": 31.804,
+  "lon": 34.655,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "ashkelon",
+  "en": "Ashkelon",
+  "he": "אשקלון",
+  "lat": 31.669,
+  "lon": 34.571,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "petah_tikva",
+  "en": "Petah Tikva",
+  "he": "פתח תקווה",
+  "lat": 32.087,
+  "lon": 34.887,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "rishon",
+  "en": "Rishon LeZion",
+  "he": "ראשון לציון",
+  "lat": 31.973,
+  "lon": 34.789,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "netanya",
+  "en": "Netanya",
+  "he": "נתניה",
+  "lat": 32.321,
+  "lon": 34.853,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "holon",
+  "en": "Holon",
+  "he": "חולון",
+  "lat": 32.015,
+  "lon": 34.787,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "bat_yam",
+  "en": "Bat Yam",
+  "he": "בת ים",
+  "lat": 32.023,
+  "lon": 34.751,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "ramat_gan",
+  "en": "Ramat Gan",
+  "he": "רמת גן",
+  "lat": 32.068,
+  "lon": 34.824,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "givatayim",
+  "en": "Givatayim",
+  "he": "גבעתיים",
+  "lat": 32.072,
+  "lon": 34.81,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "herzliya",
+  "en": "Herzliya",
+  "he": "הרצליה",
+  "lat": 32.166,
+  "lon": 34.843,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "raanana",
+  "en": "Ra'anana",
+  "he": "רעננה",
+  "lat": 32.184,
+  "lon": 34.871,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "kfar_saba",
+  "en": "Kfar Saba",
+  "he": "כפר סבא",
+  "lat": 32.175,
+  "lon": 34.907,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "hod_hasharon",
+  "en": "Hod HaSharon",
+  "he": "הוד השרון",
+  "lat": 32.15,
+  "lon": 34.888,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "ramat_hasharon",
+  "en": "Ramat HaSharon",
+  "he": "רמת השרון",
+  "lat": 32.146,
+  "lon": 34.839,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "rehovot",
+  "en": "Rehovot",
+  "he": "רחובות",
+  "lat": 31.894,
+  "lon": 34.812,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "nes_ziona",
+  "en": "Ness Ziona",
+  "he": "נס ציונה",
+  "lat": 31.929,
+  "lon": 34.799,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "ramla",
+  "en": "Ramla",
+  "he": "רמלה",
+  "lat": 31.929,
+  "lon": 34.866,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "lod",
+  "en": "Lod",
+  "he": "לוד",
+  "lat": 31.951,
+  "lon": 34.895,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "modiin",
+  "en": "Modi'in",
+  "he": "מודיעין",
+  "lat": 31.898,
+  "lon": 35.01,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "modiin_illit",
+  "en": "Modi'in Illit",
+  "he": "מודיעין עילית",
+  "lat": 31.932,
+  "lon": 35.042,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "beitar_illit",
+  "en": "Beitar Illit",
+  "he": "ביתר עילית",
+  "lat": 31.698,
+  "lon": 35.12,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "elad",
+  "en": "El'ad",
+  "he": "אלעד",
+  "lat": 32.052,
+  "lon": 34.951,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "rosh_haayin",
+  "en": "Rosh HaAyin",
+  "he": "ראש העין",
+  "lat": 32.095,
+  "lon": 34.957,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "yavne",
+  "en": "Yavne",
+  "he": "יבנה",
+  "lat": 31.878,
+  "lon": 34.739,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "kiryat_gat",
+  "en": "Kiryat Gat",
+  "he": "קריית גת",
+  "lat": 31.61,
+  "lon": 34.764,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "kiryat_malachi",
+  "en": "Kiryat Malakhi",
+  "he": "קריית מלאכי",
+  "lat": 31.73,
+  "lon": 34.746,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "sderot",
+  "en": "Sderot",
+  "he": "שדרות",
+  "lat": 31.525,
+  "lon": 34.596,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "netivot",
+  "en": "Netivot",
+  "he": "נתיבות",
+  "lat": 31.422,
+  "lon": 34.589,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "ofakim",
+  "en": "Ofakim",
+  "he": "אופקים",
+  "lat": 31.314,
+  "lon": 34.62,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "arad",
+  "en": "Arad",
+  "he": "ערד",
+  "lat": 31.259,
+  "lon": 35.213,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "dimona",
+  "en": "Dimona",
+  "he": "דימונה",
+  "lat": 31.069,
+  "lon": 35.033,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "eilat",
+  "en": "Eilat",
+  "he": "אילת",
+  "lat": 29.558,
+  "lon": 34.952,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "hadera",
+  "en": "Hadera",
+  "he": "חדרה",
+  "lat": 32.434,
+  "lon": 34.919,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "pardes_hanna",
+  "en": "Pardes Hanna-Karkur",
+  "he": "פרדס חנה",
+  "lat": 32.473,
+  "lon": 34.97,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "zichron",
+  "en": "Zikhron Ya'akov",
+  "he": "זכרון יעקב",
+  "lat": 32.571,
+  "lon": 34.954,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "afula",
+  "en": "Afula",
+  "he": "עפולה",
+  "lat": 32.608,
+  "lon": 35.289,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "nazareth",
+  "en": "Nazareth",
+  "he": "נצרת",
+  "lat": 32.702,
+  "lon": 35.297,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "nof_hagalil",
+  "en": "Nof HaGalil",
+  "he": "נוף הגליל",
+  "lat": 32.707,
+  "lon": 35.327,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "tiberias",
+  "en": "Tiberias",
+  "he": "טבריה",
+  "lat": 32.792,
+  "lon": 35.531,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "safed",
+  "en": "Safed",
+  "he": "צפת",
+  "lat": 32.965,
+  "lon": 35.496,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "carmiel",
+  "en": "Karmiel",
+  "he": "כרמיאל",
+  "lat": 32.919,
+  "lon": 35.295,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "acre",
+  "en": "Acre",
+  "he": "עכו",
+  "lat": 32.928,
+  "lon": 35.082,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "nahariya",
+  "en": "Nahariya",
+  "he": "נהריה",
+  "lat": 33.006,
+  "lon": 35.095,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "kiryat_shmona",
+  "en": "Kiryat Shmona",
+  "he": "קריית שמונה",
+  "lat": 33.208,
+  "lon": 35.57,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "rosh_pina",
+  "en": "Rosh Pina",
+  "he": "ראש פינה",
+  "lat": 32.969,
+  "lon": 35.542,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "beit_shean",
+  "en": "Beit She'an",
+  "he": "בית שאן",
+  "lat": 32.497,
+  "lon": 35.497,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "yokneam",
+  "en": "Yokneam",
+  "he": "יקנעם",
+  "lat": 32.659,
+  "lon": 35.11,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "krayot",
+  "en": "Krayot",
+  "he": "הקריות",
+  "lat": 32.833,
+  "lon": 35.08,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "rechasim",
+  "en": "Rekhasim",
+  "he": "רכסים",
+  "lat": 32.749,
+  "lon": 35.099,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "umm_al_fahm",
+  "en": "Umm al-Fahm",
+  "he": "אום אל פחם",
+  "lat": 32.517,
+  "lon": 35.153,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "sakhnin",
+  "en": "Sakhnin",
+  "he": "סח'נין",
+  "lat": 32.864,
+  "lon": 35.297,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "tayibe",
+  "en": "Tayibe",
+  "he": "טייבה",
+  "lat": 32.266,
+  "lon": 35.01,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "rahat",
+  "en": "Rahat",
+  "he": "רהט",
+  "lat": 31.393,
+  "lon": 34.754,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "kafr_qasim",
+  "en": "Kafr Qasim",
+  "he": "כפר קאסם",
+  "lat": 32.114,
+  "lon": 34.976,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "jaffa",
+  "en": "Jaffa",
+  "he": "יפו",
+  "lat": 32.052,
+  "lon": 34.756,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "mevaseret",
+  "en": "Mevaseret Zion",
+  "he": "מבשרת ציון",
+  "lat": 31.804,
+  "lon": 35.15,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "maale_adumim",
+  "en": "Ma'ale Adumim",
+  "he": "מעלה אדומים",
+  "lat": 31.777,
+  "lon": 35.298,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "ariel",
+  "en": "Ariel",
+  "he": "אריאל",
+  "lat": 32.105,
+  "lon": 35.174,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "efrat",
+  "en": "Efrat",
+  "he": "אפרת",
+  "lat": 31.655,
+  "lon": 35.15,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "hebron",
+  "en": "Hebron / Kiryat Arba",
+  "he": "חברון",
+  "lat": 31.53,
+  "lon": 35.11,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "gedera",
+  "en": "Gedera",
+  "he": "גדרה",
+  "lat": 31.812,
+  "lon": 34.779,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "caesarea",
+  "en": "Caesarea",
+  "he": "קיסריה",
+  "lat": 32.5,
+  "lon": 34.9,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "shoham",
+  "en": "Shoham",
+  "he": "שוהם",
+  "lat": 31.999,
+  "lon": 34.946,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "or_yehuda",
+  "en": "Or Yehuda",
+  "he": "אור יהודה",
+  "lat": 32.029,
+  "lon": 34.854,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "katzrin",
+  "en": "Katzrin",
+  "he": "קצרין",
+  "lat": 32.992,
+  "lon": 35.69,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "harish",
+  "en": "Harish",
+  "he": "חריש",
+  "lat": 32.46,
+  "lon": 35.045,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "tirat_carmel",
+  "en": "Tirat Carmel",
+  "he": "טירת כרמל",
+  "lat": 32.761,
+  "lon": 34.971,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "kaplan",
+  "en": "Kaplan St / Azrieli junction, Tel Aviv",
+  "he": "צומת קפלן",
+  "lat": 32.073,
+  "lon": 34.791,
+  "kind": "junction",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "begin_gate",
+  "en": "Begin Gate (Kirya), Tel Aviv",
+  "he": "שער בגין",
+  "lat": 32.074,
+  "lon": 34.79,
+  "kind": "site",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "habima",
+  "en": "Habima Square, Tel Aviv",
+  "he": "כיכר הבימה",
+  "lat": 32.073,
+  "lon": 34.779,
+  "kind": "square",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "hostages_sq",
+  "en": "Hostages Square, Tel Aviv",
+  "he": "כיכר החטופים",
+  "lat": 32.077,
+  "lon": 34.787,
+  "kind": "square",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "rabin_sq",
+  "en": "Rabin Square, Tel Aviv",
+  "he": "כיכר רבין",
+  "lat": 32.081,
+  "lon": 34.781,
+  "kind": "square",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "dizengoff",
+  "en": "Dizengoff Square, Tel Aviv",
+  "he": "כיכר דיזנגוף",
+  "lat": 32.078,
+  "lon": 34.774,
+  "kind": "square",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "savidor",
+  "en": "Savidor Central station, Tel Aviv",
+  "he": "סבידור מרכז",
+  "lat": 32.084,
+  "lon": 34.798,
+  "kind": "site",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "ayalon",
+  "en": "Ayalon Highway",
+  "he": "נתיבי איילון",
+  "lat": 32.075,
+  "lon": 34.796,
+  "kind": "junction",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "hashalom",
+  "en": "HaShalom interchange, Tel Aviv",
+  "he": "מחלף השלום",
+  "lat": 32.073,
+  "lon": 34.793,
+  "kind": "junction",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "arlozorov",
+  "en": "Arlozorov interchange, Tel Aviv",
+  "he": "מחלף ארלוזורוב",
+  "lat": 32.083,
+  "lon": 34.797,
+  "kind": "junction",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "balfour",
+  "en": "Balfour St (PM residence), Jerusalem",
+  "he": "רחוב בלפור",
+  "lat": 31.773,
+  "lon": 35.217,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "paris_sq",
+  "en": "Paris Square, Jerusalem",
+  "he": "כיכר פריז",
+  "lat": 31.775,
+  "lon": 35.217,
+  "kind": "square",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "knesset",
+  "en": "Knesset, Jerusalem",
+  "he": "מול הכנסת",
+  "lat": 31.777,
+  "lon": 35.205,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "supreme_court",
+  "en": "Supreme Court, Jerusalem",
+  "he": "מול בית המשפט העליון",
+  "lat": 31.781,
+  "lon": 35.204,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "chords_bridge",
+  "en": "Chords Bridge / city entrance, Jerusalem",
+  "he": "גשר המיתרים",
+  "lat": 31.789,
+  "lon": 35.2,
+  "kind": "junction",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "shabbat_sq",
+  "en": "Kikar HaShabbat, Jerusalem",
+  "he": "כיכר השבת בירושלים",
+  "lat": 31.788,
+  "lon": 35.219,
+  "kind": "square",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "mea_shearim",
+  "en": "Mea Shearim, Jerusalem",
+  "he": "מאה שערים",
+  "lat": 31.787,
+  "lon": 35.222,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "bar_ilan_j",
+  "en": "Bar Ilan junction, Jerusalem",
+  "he": "צומת בר אילן",
+  "lat": 31.797,
+  "lon": 35.22,
+  "kind": "junction",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "romema",
+  "en": "Romema, Jerusalem",
+  "he": "רוממה",
+  "lat": 31.793,
+  "lon": 35.207,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "golda",
+  "en": "Golda Meir Blvd, Jerusalem",
+  "he": "שדרות גולדה",
+  "lat": 31.809,
+  "lon": 35.206,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "sheikh_jarrah",
+  "en": "Sheikh Jarrah, Jerusalem",
+  "he": "שייח' ג'ראח",
+  "lat": 31.794,
+  "lon": 35.231,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "damascus_gate",
+  "en": "Damascus Gate, Jerusalem",
+  "he": "שער שכם",
+  "lat": 31.782,
+  "lon": 35.23,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "kotel",
+  "en": "Western Wall, Jerusalem",
+  "he": "רחבת הכותל",
+  "lat": 31.777,
+  "lon": 35.234,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "prison10",
+  "en": "Prison 10, Beit Lid",
+  "he": "כלא 10",
+  "lat": 32.33,
+  "lon": 34.92,
+  "kind": "site",
+  "cityId": null
+ },
+ {
+  "id": "prison4",
+  "en": "Prison 4, Tzrifin",
+  "he": "כלא 4",
+  "lat": 31.957,
+  "lon": 34.838,
+  "kind": "site",
+  "cityId": null
+ },
+ {
+  "id": "tel_hashomer",
+  "en": "Tel HaShomer recruitment base",
+  "he": "תל השומר",
+  "lat": 32.046,
+  "lon": 34.846,
+  "kind": "site",
+  "cityId": "ramat_gan"
+ },
+ {
+  "id": "jeru_recruit",
+  "en": "Recruitment office, Jerusalem",
+  "he": "לשכת הגיוס בירושלים",
+  "lat": 31.789,
+  "lon": 35.215,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "hashomer_bb",
+  "en": "Jabotinsky-Rabbi Akiva area, Bnei Brak",
+  "he": "רחוב ז'בוטינסקי בבני ברק",
+  "lat": 32.09,
+  "lon": 34.837,
+  "kind": "site",
+  "cityId": "bnei_brak"
+ },
+ {
+  "id": "geha",
+  "en": "Geha interchange (Rd 4)",
+  "he": "מחלף גהה",
+  "lat": 32.092,
+  "lon": 34.864,
+  "kind": "junction",
+  "cityId": "petah_tikva"
+ },
+ {
+  "id": "givat_shmuel",
+  "en": "Givat Shmuel interchange (Rd 4)",
+  "he": "מחלף גבעת שמואל",
+  "lat": 32.078,
+  "lon": 34.851,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "bar_ilan_i",
+  "en": "Bar-Ilan interchange (Rd 4)",
+  "he": "מחלף בר אילן",
+  "lat": 32.066,
+  "lon": 34.845,
+  "kind": "junction",
+  "cityId": "ramat_gan"
+ },
+ {
+  "id": "aluf_sade",
+  "en": "Aluf Sadeh interchange",
+  "he": "מחלף אלוף שדה",
+  "lat": 32.051,
+  "lon": 34.833,
+  "kind": "junction",
+  "cityId": "ramat_gan"
+ },
+ {
+  "id": "raanana_j",
+  "en": "Ra'anana junction",
+  "he": "צומת רעננה",
+  "lat": 32.186,
+  "lon": 34.852,
+  "kind": "junction",
+  "cityId": "raanana"
+ },
+ {
+  "id": "morasha",
+  "en": "Morasha interchange",
+  "he": "מחלף מורשה",
+  "lat": 32.128,
+  "lon": 34.846,
+  "kind": "junction",
+  "cityId": "ramat_hasharon"
+ },
+ {
+  "id": "glilot",
+  "en": "Glilot interchange",
+  "he": "צומת גלילות",
+  "lat": 32.146,
+  "lon": 34.806,
+  "kind": "junction",
+  "cityId": "ramat_hasharon"
+ },
+ {
+  "id": "poleg",
+  "en": "Poleg interchange",
+  "he": "מחלף פולג",
+  "lat": 32.276,
+  "lon": 34.848,
+  "kind": "junction",
+  "cityId": "netanya"
+ },
+ {
+  "id": "netanya_i",
+  "en": "Netanya interchange",
+  "he": "מחלף נתניה",
+  "lat": 32.323,
+  "lon": 34.87,
+  "kind": "junction",
+  "cityId": "netanya"
+ },
+ {
+  "id": "beit_lid",
+  "en": "Beit Lid / HaSharon junction",
+  "he": "צומת בית ליד",
+  "lat": 32.33,
+  "lon": 34.927,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "karkur",
+  "en": "Karkur junction",
+  "he": "צומת כרכור",
+  "lat": 32.471,
+  "lon": 34.991,
+  "kind": "junction",
+  "cityId": "pardes_hanna"
+ },
+ {
+  "id": "amiad",
+  "en": "Ami'ad junction",
+  "he": "צומת עמיעד",
+  "lat": 32.928,
+  "lon": 35.54,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "gome",
+  "en": "Goma junction",
+  "he": "צומת גומא",
+  "lat": 33.174,
+  "lon": 35.572,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "tzemach",
+  "en": "Tzemach junction",
+  "he": "צומת צמח",
+  "lat": 32.704,
+  "lon": 35.583,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "golani",
+  "en": "Golani junction",
+  "he": "צומת גולני",
+  "lat": 32.776,
+  "lon": 35.408,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "nahalal",
+  "en": "Nahalal junction",
+  "he": "צומת נהלל",
+  "lat": 32.692,
+  "lon": 35.193,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "megiddo",
+  "en": "Megiddo junction",
+  "he": "צומת מגידו",
+  "lat": 32.574,
+  "lon": 35.183,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "yagur",
+  "en": "Yagur junction",
+  "he": "צומת יגור",
+  "lat": 32.741,
+  "lon": 35.077,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "checkpost",
+  "en": "Check Post junction, Haifa",
+  "he": "צ'ק פוסט",
+  "lat": 32.79,
+  "lon": 35.036,
+  "kind": "junction",
+  "cityId": "haifa"
+ },
+ {
+  "id": "horev",
+  "en": "Horev Center, Haifa",
+  "he": "מרכז חורב",
+  "lat": 32.786,
+  "lon": 34.986,
+  "kind": "junction",
+  "cityId": "haifa"
+ },
+ {
+  "id": "el_al",
+  "en": "El Al junction",
+  "he": "צומת אל על",
+  "lat": 32.0,
+  "lon": 34.88,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "bet_dagan",
+  "en": "Beit Dagan interchange",
+  "he": "מחלף בית דגן",
+  "lat": 31.998,
+  "lon": 34.83,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "ganot",
+  "en": "Ganot interchange",
+  "he": "מחלף גנות",
+  "lat": 32.02,
+  "lon": 34.825,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "airport",
+  "en": "Ben Gurion Airport",
+  "he": "נתב\"ג",
+  "lat": 32.005,
+  "lon": 34.885,
+  "kind": "site",
+  "cityId": null
+ },
+ {
+  "id": "shaar_hagai",
+  "en": "Sha'ar HaGai (Rd 1)",
+  "he": "שער הגיא",
+  "lat": 31.815,
+  "lon": 35.023,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "latrun",
+  "en": "Latrun interchange",
+  "he": "מחלף לטרון",
+  "lat": 31.838,
+  "lon": 34.98,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "hemed",
+  "en": "Hemed interchange",
+  "he": "מחלף חמד",
+  "lat": 31.798,
+  "lon": 35.125,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "shoresh",
+  "en": "Shoresh interchange",
+  "he": "מחלף שורש",
+  "lat": 31.798,
+  "lon": 35.066,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "shilat",
+  "en": "Shilat junction",
+  "he": "צומת שילת",
+  "lat": 31.92,
+  "lon": 35.022,
+  "kind": "junction",
+  "cityId": "modiin"
+ },
+ {
+  "id": "modiin_j",
+  "en": "Modi'in junction",
+  "he": "צומת מודיעין",
+  "lat": 31.905,
+  "lon": 34.975,
+  "kind": "junction",
+  "cityId": "modiin"
+ },
+ {
+  "id": "bilu",
+  "en": "Bilu junction",
+  "he": "צומת ביל\"ו",
+  "lat": 31.871,
+  "lon": 34.82,
+  "kind": "junction",
+  "cityId": "rehovot"
+ },
+ {
+  "id": "lachish",
+  "en": "Lachish junction",
+  "he": "צומת לכיש",
+  "lat": 31.6,
+  "lon": 34.78,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "shapira",
+  "en": "Merkaz Shapira junction",
+  "he": "צומת מרכז שפירא",
+  "lat": 31.694,
+  "lon": 34.71,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "ad_halom",
+  "en": "Ad Halom interchange, Ashdod",
+  "he": "עד הלום",
+  "lat": 31.77,
+  "lon": 34.668,
+  "kind": "junction",
+  "cityId": "ashdod"
+ },
+ {
+  "id": "yad_mordechai",
+  "en": "Yad Mordechai junction",
+  "he": "צומת יד מרדכי",
+  "lat": 31.589,
+  "lon": 34.556,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "shaar_hanegev",
+  "en": "Sha'ar HaNegev junction",
+  "he": "צומת שער הנגב",
+  "lat": 31.516,
+  "lon": 34.606,
+  "kind": "junction",
+  "cityId": "sderot"
+ },
+ {
+  "id": "kama",
+  "en": "Kama junction",
+  "he": "צומת קמה",
+  "lat": 31.447,
+  "lon": 34.763,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "goral",
+  "en": "Goral junction",
+  "he": "צומת גורל",
+  "lat": 31.307,
+  "lon": 34.794,
+  "kind": "junction",
+  "cityId": "beer_sheva"
+ },
+ {
+  "id": "gush_etzion",
+  "en": "Gush Etzion junction",
+  "he": "צומת הגוש",
+  "lat": 31.65,
+  "lon": 35.127,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "tapuach",
+  "en": "Tapuach junction",
+  "he": "צומת תפוח",
+  "lat": 32.118,
+  "lon": 35.254,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "adam_sq",
+  "en": "Adam junction",
+  "he": "צומת אדם",
+  "lat": 31.863,
+  "lon": 35.274,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "begin_road_j",
+  "en": "Begin Highway, Jerusalem",
+  "he": "כביש בגין",
+  "lat": 31.785,
+  "lon": 35.196,
+  "kind": "junction",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "nir_tzvi",
+  "en": "Nir Tzvi junction",
+  "he": "צומת ניר צבי",
+  "lat": 31.956,
+  "lon": 34.862,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "kabri",
+  "en": "Kabri junction",
+  "he": "צומת כברי",
+  "lat": 33.014,
+  "lon": 35.144,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "akko_east",
+  "en": "Acre East junction",
+  "he": "צומת עכו מזרח",
+  "lat": 32.93,
+  "lon": 35.105,
+  "kind": "junction",
+  "cityId": "acre"
+ },
+ {
+  "id": "majd_krum",
+  "en": "Majd al-Krum junction",
+  "he": "צומת מג'ד אל כרום",
+  "lat": 32.92,
+  "lon": 35.253,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "tzalmon",
+  "en": "Tzalmon junction",
+  "he": "צומת צלמון",
+  "lat": 32.875,
+  "lon": 35.385,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "poria",
+  "en": "Poria junction",
+  "he": "צומת פוריה",
+  "lat": 32.745,
+  "lon": 35.535,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "hoshaya",
+  "en": "Hoshaya interchange",
+  "he": "מחלף הושעיה",
+  "lat": 32.755,
+  "lon": 35.3,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "kantri_afula",
+  "en": "Country junction, Afula",
+  "he": "צומת הקאנטרי",
+  "lat": 32.6,
+  "lon": 35.29,
+  "kind": "junction",
+  "cityId": "afula"
+ },
+ {
+  "id": "ein_hanatziv",
+  "en": "Ein HaNatziv junction",
+  "he": "צומת עין הנצי\"ב",
+  "lat": 32.478,
+  "lon": 35.5,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "silver",
+  "en": "Silver junction",
+  "he": "צומת סילבר",
+  "lat": 31.65,
+  "lon": 34.605,
+  "kind": "junction",
+  "cityId": "ashkelon"
+ },
+ {
+  "id": "plugot",
+  "en": "Plugot junction",
+  "he": "צומת פלוגות",
+  "lat": 31.625,
+  "lon": 34.755,
+  "kind": "junction",
+  "cityId": "kiryat_gat"
+ },
+ {
+  "id": "mitzpe_ramon",
+  "en": "Mitzpe Ramon",
+  "he": "מצפה רמון",
+  "lat": 30.61,
+  "lon": 34.801,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "yeruham",
+  "en": "Yeruham",
+  "he": "ירוחם",
+  "lat": 30.988,
+  "lon": 34.929,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "migdal",
+  "en": "Migdal",
+  "he": "מושבה מגדל",
+  "lat": 32.838,
+  "lon": 35.502,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "givat_avni",
+  "en": "Givat Avni",
+  "he": "גבעת אבני",
+  "lat": 32.77,
+  "lon": 35.435,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "or_akiva",
+  "en": "Or Akiva junction",
+  "he": "צומת אור עקיבא",
+  "lat": 32.507,
+  "lon": 34.919,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "weizman_ks",
+  "en": "Weizmann junction, Kfar Saba",
+  "he": "צומת ויצמן",
+  "lat": 32.175,
+  "lon": 34.907,
+  "kind": "junction",
+  "cityId": "kfar_saba"
+ },
+ {
+  "id": "bialik_rg",
+  "en": "Bialik junction, Ramat Gan",
+  "he": "צומת ביאליק",
+  "lat": 32.084,
+  "lon": 34.813,
+  "kind": "junction",
+  "cityId": "ramat_gan"
+ },
+ {
+  "id": "namir_einstein",
+  "en": "Namir-Einstein junction, Tel Aviv",
+  "he": "צומת נמיר ואיינשטיין",
+  "lat": 32.112,
+  "lon": 34.796,
+  "kind": "junction",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "azrieli_mall",
+  "en": "Azrieli mall, Tel Aviv",
+  "he": "קניון עזריאלי",
+  "lat": 32.074,
+  "lon": 34.792,
+  "kind": "site",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "mediatek",
+  "en": "Mediatheque, Holon",
+  "he": "מדיטק",
+  "lat": 32.017,
+  "lon": 34.778,
+  "kind": "site",
+  "cityId": "holon"
+ },
+ {
+  "id": "science_park",
+  "en": "Science Park junction, Rehovot",
+  "he": "צומת פארק המדע",
+  "lat": 31.912,
+  "lon": 34.806,
+  "kind": "junction",
+  "cityId": "rehovot"
+ },
+ {
+  "id": "rishonim",
+  "en": "Rishonim junction",
+  "he": "צומת ראשונים",
+  "lat": 31.951,
+  "lon": 34.807,
+  "kind": "junction",
+  "cityId": "rishon"
+ },
+ {
+  "id": "har_bracha",
+  "en": "Har Bracha junction",
+  "he": "צומת הר ברכה",
+  "lat": 32.193,
+  "lon": 35.265,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "sgula",
+  "en": "Sgula junction, Petah Tikva",
+  "he": "צומת סגולה",
+  "lat": 32.107,
+  "lon": 34.901,
+  "kind": "junction",
+  "cityId": "petah_tikva"
+ },
+ {
+  "id": "maalot",
+  "en": "Ma'alot junction",
+  "he": "צומת מעלות",
+  "lat": 33.016,
+  "lon": 35.272,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "kiryat_ata_j",
+  "en": "Kiryat Ata junction",
+  "he": "צומת קריית אתא",
+  "lat": 32.805,
+  "lon": 35.095,
+  "kind": "junction",
+  "cityId": "krayot"
+ },
+ {
+  "id": "negev_mall",
+  "en": "Negev Mall junction, Beersheba",
+  "he": "צומת קניון הנגב",
+  "lat": 31.243,
+  "lon": 34.797,
+  "kind": "junction",
+  "cityId": "beer_sheva"
+ },
+ {
+  "id": "mashkan_bs",
+  "en": "Performing Arts Centre, Beersheba",
+  "he": "המשכן לאמנויות הבמה בבאר שבע",
+  "lat": 31.247,
+  "lon": 34.799,
+  "kind": "site",
+  "cityId": "beer_sheva"
+ },
+ {
+  "id": "akiva_hazonish",
+  "en": "Rabbi Akiva / Hazon Ish, Bnei Brak",
+  "he": "רבי עקיבא וחזון איש",
+  "lat": 32.083,
+  "lon": 34.836,
+  "kind": "site",
+  "cityId": "bnei_brak"
+ },
+ {
+  "id": "migdal_haemek",
+  "en": "Migdal HaEmek",
+  "he": "מגדל העמק",
+  "lat": 32.676,
+  "lon": 35.24,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "kiryat_ono",
+  "en": "Kiryat Ono",
+  "he": "קריית אונו",
+  "lat": 32.06,
+  "lon": 34.856,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "yehud",
+  "en": "Yehud-Monosson",
+  "he": "יהוד",
+  "lat": 32.033,
+  "lon": 34.888,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "beer_yaakov",
+  "en": "Be'er Ya'akov",
+  "he": "באר יעקב",
+  "lat": 31.943,
+  "lon": 34.834,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "ganei_tikva",
+  "en": "Ganei Tikva",
+  "he": "גני תקווה",
+  "lat": 32.06,
+  "lon": 34.873,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "savyon",
+  "en": "Savyon",
+  "he": "יישוב סביון",
+  "lat": 32.049,
+  "lon": 34.877,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "kiryat_ekron",
+  "en": "Kiryat Ekron",
+  "he": "קריית עקרון",
+  "lat": 31.862,
+  "lon": 34.822,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "mazkeret_batya",
+  "en": "Mazkeret Batya",
+  "he": "מזכרת בתיה",
+  "lat": 31.853,
+  "lon": 34.846,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "gan_yavne",
+  "en": "Gan Yavne",
+  "he": "גן יבנה",
+  "lat": 31.787,
+  "lon": 34.706,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "bnei_ayish",
+  "en": "Bnei Ayish",
+  "he": "בני עי\"ש",
+  "lat": 31.785,
+  "lon": 34.75,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "even_yehuda",
+  "en": "Even Yehuda",
+  "he": "אבן יהודה",
+  "lat": 32.27,
+  "lon": 34.888,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "kfar_yona",
+  "en": "Kfar Yona",
+  "he": "כפר יונה",
+  "lat": 32.317,
+  "lon": 34.935,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "kadima",
+  "en": "Kadima-Tzoran",
+  "he": "קדימה צורן",
+  "lat": 32.277,
+  "lon": 34.913,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "tel_mond",
+  "en": "Tel Mond",
+  "he": "תל מונד",
+  "lat": 32.253,
+  "lon": 34.918,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "pardesiya",
+  "en": "Pardesiya",
+  "he": "פרדסיה",
+  "lat": 32.306,
+  "lon": 34.909,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "kochav_yair",
+  "en": "Kokhav Ya'ir",
+  "he": "כוכב יאיר",
+  "lat": 32.222,
+  "lon": 34.994,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "kfar_shmaryahu",
+  "en": "Kfar Shmaryahu",
+  "he": "כפר שמריהו",
+  "lat": 32.185,
+  "lon": 34.82,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "kfar_chabad",
+  "en": "Kfar Chabad",
+  "he": "כפר חב\"ד",
+  "lat": 31.99,
+  "lon": 34.85,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "binyamina",
+  "en": "Binyamina",
+  "he": "בנימינה",
+  "lat": 32.521,
+  "lon": 34.945,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "atlit",
+  "en": "Atlit",
+  "he": "עתלית",
+  "lat": 32.69,
+  "lon": 34.942,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "nesher",
+  "en": "Nesher",
+  "he": "עיר נשר",
+  "lat": 32.771,
+  "lon": 35.04,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "kiryat_tivon",
+  "en": "Kiryat Tiv'on",
+  "he": "קריית טבעון",
+  "lat": 32.715,
+  "lon": 35.127,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "ramat_yishai",
+  "en": "Ramat Yishai",
+  "he": "רמת ישי",
+  "lat": 32.704,
+  "lon": 35.17,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "yavneel",
+  "en": "Yavne'el",
+  "he": "יבנאל",
+  "lat": 32.706,
+  "lon": 35.503,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "kfar_tavor",
+  "en": "Kfar Tavor",
+  "he": "כפר תבור",
+  "lat": 32.687,
+  "lon": 35.421,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "hatzor",
+  "en": "Hatzor HaGlilit",
+  "he": "חצור הגלילית",
+  "lat": 32.983,
+  "lon": 35.543,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "metula",
+  "en": "Metula",
+  "he": "מטולה",
+  "lat": 33.279,
+  "lon": 35.578,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "shlomi",
+  "en": "Shlomi town",
+  "he": "עיירה שלומי",
+  "lat": 33.075,
+  "lon": 35.145,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "maalot_tarshiha",
+  "en": "Ma'alot-Tarshiha",
+  "he": "מעלות תרשיחא",
+  "lat": 33.017,
+  "lon": 35.271,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "tzur_hadassah",
+  "en": "Tzur Hadassah",
+  "he": "צור הדסה",
+  "lat": 31.718,
+  "lon": 35.095,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "abu_ghosh",
+  "en": "Abu Ghosh",
+  "he": "אבו גוש",
+  "lat": 31.806,
+  "lon": 35.107,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "kiryat_yearim",
+  "en": "Kiryat Ye'arim (Telz-Stone)",
+  "he": "קריית יערים",
+  "lat": 31.803,
+  "lon": 35.1,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "shfaram",
+  "en": "Shfar'am",
+  "he": "שפרעם",
+  "lat": 32.806,
+  "lon": 35.17,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "tamra",
+  "en": "Tamra",
+  "he": "טמרה",
+  "lat": 32.853,
+  "lon": 35.198,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "arraba",
+  "en": "Arraba",
+  "he": "עראבה",
+  "lat": 32.851,
+  "lon": 35.339,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "deir_hanna",
+  "en": "Deir Hanna",
+  "he": "דיר חנא",
+  "lat": 32.863,
+  "lon": 35.364,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "kafr_kanna",
+  "en": "Kafr Kanna",
+  "he": "כפר כנא",
+  "lat": 32.747,
+  "lon": 35.343,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "yarka",
+  "en": "Yarka",
+  "he": "ירכא",
+  "lat": 32.954,
+  "lon": 35.212,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "jadeidi",
+  "en": "Jadeidi-Makr",
+  "he": "ג'דיידה-מכר",
+  "lat": 32.93,
+  "lon": 35.152,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "kafr_yasif",
+  "en": "Kafr Yasif",
+  "he": "כפר יאסיף",
+  "lat": 32.955,
+  "lon": 35.165,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "abu_snan",
+  "en": "Abu Snan",
+  "he": "אבו סנאן",
+  "lat": 32.958,
+  "lon": 35.17,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "beit_jann",
+  "en": "Beit Jann",
+  "he": "בית ג'ן",
+  "lat": 32.965,
+  "lon": 35.38,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "pekiin",
+  "en": "Peki'in",
+  "he": "פקיעין",
+  "lat": 32.976,
+  "lon": 35.331,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "hurfeish",
+  "en": "Hurfeish",
+  "he": "חורפיש",
+  "lat": 33.018,
+  "lon": 35.347,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "daliyat",
+  "en": "Daliyat al-Karmel",
+  "he": "דלית אל כרמל",
+  "lat": 32.693,
+  "lon": 35.047,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "isfiya",
+  "en": "Isfiya",
+  "he": "עוספיא",
+  "lat": 32.72,
+  "lon": 35.064,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "jisr",
+  "en": "Jisr az-Zarqa",
+  "he": "ג'סר א-זרקא",
+  "lat": 32.538,
+  "lon": 34.913,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "fureidis",
+  "en": "Fureidis",
+  "he": "פוריידיס",
+  "lat": 32.598,
+  "lon": 34.952,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "kafr_qara",
+  "en": "Kafr Qara",
+  "he": "כפר קרע",
+  "lat": 32.506,
+  "lon": 35.053,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "arara",
+  "en": "Ar'ara",
+  "he": "יישוב ערערה",
+  "lat": 32.494,
+  "lon": 35.094,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "baqa",
+  "en": "Baqa al-Gharbiyye",
+  "he": "באקה אל גרבייה",
+  "lat": 32.419,
+  "lon": 35.042,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "jatt",
+  "en": "Jatt",
+  "he": "ג'ת",
+  "lat": 32.402,
+  "lon": 35.038,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "tira",
+  "en": "Tira",
+  "he": "עיר טירה",
+  "lat": 32.234,
+  "lon": 34.95,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "qalansawe",
+  "en": "Qalansawe",
+  "he": "קלנסווה",
+  "lat": 32.286,
+  "lon": 34.983,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "jaljulia",
+  "en": "Jaljulia",
+  "he": "ג'לג'וליה",
+  "lat": 32.154,
+  "lon": 34.953,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "kafr_bara",
+  "en": "Kafr Bara",
+  "he": "כפר ברא",
+  "lat": 32.131,
+  "lon": 34.972,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "yafia",
+  "en": "Yafa an-Naseriyye",
+  "he": "יפיע",
+  "lat": 32.686,
+  "lon": 35.273,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "ein_mahil",
+  "en": "Ein Mahil",
+  "he": "עין מאהל",
+  "lat": 32.723,
+  "lon": 35.353,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "iksal",
+  "en": "Iksal",
+  "he": "אכסאל",
+  "lat": 32.681,
+  "lon": 35.324,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "turan",
+  "en": "Tur'an",
+  "he": "טורעאן",
+  "lat": 32.778,
+  "lon": 35.372,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "eilabun",
+  "en": "Eilabun",
+  "he": "עילבון",
+  "lat": 32.838,
+  "lon": 35.401,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "maghar",
+  "en": "Maghar",
+  "he": "מע'אר",
+  "lat": 32.889,
+  "lon": 35.407,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "bir_maksur",
+  "en": "Bir al-Maksur",
+  "he": "ביר אל-מכסור",
+  "lat": 32.777,
+  "lon": 35.221,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "majdal_shams",
+  "en": "Majdal Shams",
+  "he": "מג'דל שמס",
+  "lat": 33.27,
+  "lon": 35.77,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "buqata",
+  "en": "Buq'ata",
+  "he": "בוקעאתא",
+  "lat": 33.203,
+  "lon": 35.78,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "ghajar",
+  "en": "Ghajar",
+  "he": "ע'ג'ר",
+  "lat": 33.273,
+  "lon": 35.623,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "tel_sheva",
+  "en": "Tel Sheva",
+  "he": "תל שבע",
+  "lat": 31.247,
+  "lon": 34.859,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "hura",
+  "en": "Hura",
+  "he": "יישוב חורה",
+  "lat": 31.299,
+  "lon": 34.933,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "laqiya",
+  "en": "Lakiya",
+  "he": "לקיה",
+  "lat": 31.325,
+  "lon": 34.866,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "kuseife",
+  "en": "Kuseife",
+  "he": "כסייפה",
+  "lat": 31.245,
+  "lon": 35.091,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "segev_shalom",
+  "en": "Segev Shalom",
+  "he": "שגב שלום",
+  "lat": 31.199,
+  "lon": 34.84,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "arara_negev",
+  "en": "Ar'arat an-Naqab",
+  "he": "ערערה בנגב",
+  "lat": 31.154,
+  "lon": 35.02,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "meitar",
+  "en": "Meitar",
+  "he": "יישוב מיתר",
+  "lat": 31.324,
+  "lon": 34.937,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "givat_zeev",
+  "en": "Giv'at Ze'ev",
+  "he": "גבעת זאב",
+  "lat": 31.86,
+  "lon": 35.168,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "immanuel",
+  "en": "Immanuel settlement",
+  "he": "יישוב עמנואל",
+  "lat": 32.16,
+  "lon": 35.136,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "kochav_yaakov",
+  "en": "Kokhav Ya'akov / Tel Tzion",
+  "he": "כוכב יעקב",
+  "lat": 31.879,
+  "lon": 35.245,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "beit_el",
+  "en": "Beit El",
+  "he": "בית אל",
+  "lat": 31.943,
+  "lon": 35.222,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "ofra",
+  "en": "Ofra settlement",
+  "he": "יישוב עפרה",
+  "lat": 31.955,
+  "lon": 35.26,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "eli_town",
+  "en": "Eli settlement",
+  "he": "יישוב עלי",
+  "lat": 32.076,
+  "lon": 35.264,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "karnei_shomron",
+  "en": "Karnei Shomron",
+  "he": "קרני שומרון",
+  "lat": 32.172,
+  "lon": 35.096,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "kedumim",
+  "en": "Kedumim",
+  "he": "יישוב קדומים",
+  "lat": 32.212,
+  "lon": 35.158,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "elkana",
+  "en": "Elkana",
+  "he": "יישוב אלקנה",
+  "lat": 32.11,
+  "lon": 35.035,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "alfei_menashe",
+  "en": "Alfei Menashe",
+  "he": "אלפי מנשה",
+  "lat": 32.171,
+  "lon": 35.011,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "alon_shvut",
+  "en": "Alon Shvut",
+  "he": "אלון שבות",
+  "lat": 31.654,
+  "lon": 35.128,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "elon_moreh",
+  "en": "Elon Moreh",
+  "he": "אלון מורה",
+  "lat": 32.233,
+  "lon": 35.33,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "shavei_shomron",
+  "en": "Shavei Shomron",
+  "he": "שבי שומרון",
+  "lat": 32.25,
+  "lon": 35.186,
+  "kind": "city",
+  "cityId": null
+ },
+ {
+  "id": "yitzhar",
+  "en": "Yitzhar",
+  "he": "יצהר",
+  "lat": 32.167,
+  "lon": 35.237,
+  "kind": "site",
+  "cityId": null
+ },
+ {
+  "id": "homesh",
+  "en": "Homesh",
+  "he": "מאחז חומש",
+  "lat": 32.305,
+  "lon": 35.196,
+  "kind": "site",
+  "cityId": null
+ },
+ {
+  "id": "evyatar",
+  "en": "Evyatar outpost",
+  "he": "מאחז אביתר",
+  "lat": 32.12,
+  "lon": 35.275,
+  "kind": "site",
+  "cityId": null
+ },
+ {
+  "id": "susya",
+  "en": "Susya",
+  "he": "סוסיא",
+  "lat": 31.392,
+  "lon": 35.112,
+  "kind": "site",
+  "cityId": null
+ },
+ {
+  "id": "huwara",
+  "en": "Huwara",
+  "he": "חווארה",
+  "lat": 32.152,
+  "lon": 35.256,
+  "kind": "site",
+  "cityId": null
+ },
+ {
+  "id": "hizma",
+  "en": "Hizma checkpoint",
+  "he": "מחסום חיזמא",
+  "lat": 31.835,
+  "lon": 35.262,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "qalandia",
+  "en": "Qalandia checkpoint",
+  "he": "מחסום קלנדיה",
+  "lat": 31.861,
+  "lon": 35.229,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "zaim",
+  "en": "Az-Za'ayyem checkpoint",
+  "he": "מחסום א-זעים",
+  "lat": 31.787,
+  "lon": 35.264,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "tunnels_cp",
+  "en": "Tunnels checkpoint",
+  "he": "מחסום המנהרות",
+  "lat": 31.727,
+  "lon": 35.18,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "allenby",
+  "en": "Allenby crossing",
+  "he": "מעבר אלנבי",
+  "lat": 31.874,
+  "lon": 35.541,
+  "kind": "site",
+  "cityId": null
+ },
+ {
+  "id": "almog_j",
+  "en": "Almog junction",
+  "he": "צומת אלמוג",
+  "lat": 31.79,
+  "lon": 35.456,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "shaar_binyamin",
+  "en": "Sha'ar Binyamin",
+  "he": "שער בנימין",
+  "lat": 31.865,
+  "lon": 35.262,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "shilo_j",
+  "en": "Shilo junction",
+  "he": "צומת שילה",
+  "lat": 32.047,
+  "lon": 35.281,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "rimonim",
+  "en": "Rimonim",
+  "he": "כיכר רימונים",
+  "lat": 31.935,
+  "lon": 35.338,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "jit_j",
+  "en": "Jit junction",
+  "he": "צומת ג'ית",
+  "lat": 32.209,
+  "lon": 35.168,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "barkan_j",
+  "en": "Barkan interchange",
+  "he": "מחלף ברקן",
+  "lat": 32.107,
+  "lon": 35.106,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "elazar_j",
+  "en": "Elazar junction",
+  "he": "צומת אלעזר",
+  "lat": 31.661,
+  "lon": 35.14,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "kesem",
+  "en": "Kesem interchange",
+  "he": "מחלף קסם",
+  "lat": 32.106,
+  "lon": 34.963,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "horashim",
+  "en": "Horashim interchange",
+  "he": "מחלף חורשים",
+  "lat": 32.135,
+  "lon": 34.97,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "eyal_i",
+  "en": "Eyal interchange",
+  "he": "מחלף אייל",
+  "lat": 32.208,
+  "lon": 34.976,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "nitzanei_oz",
+  "en": "Nitzanei Oz interchange",
+  "he": "מחלף ניצני עוז",
+  "lat": 32.307,
+  "lon": 34.997,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "baqa_i",
+  "en": "Baqa-Jatt interchange",
+  "he": "מחלף באקה",
+  "lat": 32.42,
+  "lon": 35.018,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "iron_i",
+  "en": "Iron interchange",
+  "he": "מחלף עירון",
+  "lat": 32.476,
+  "lon": 35.022,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "nachshonim",
+  "en": "Nahshonim interchange",
+  "he": "מחלף נחשונים",
+  "lat": 32.06,
+  "lon": 34.955,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "ben_shemen",
+  "en": "Ben Shemen interchange",
+  "he": "מחלף בן שמן",
+  "lat": 31.958,
+  "lon": 34.935,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "daniel_i",
+  "en": "Daniel interchange",
+  "he": "מחלף דניאל",
+  "lat": 31.928,
+  "lon": 34.935,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "mesubim",
+  "en": "Mesubim interchange",
+  "he": "מחלף מסובים",
+  "lat": 32.035,
+  "lon": 34.83,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "sirkin",
+  "en": "Sirkin junction, Petah Tikva",
+  "he": "צומת סירקין",
+  "lat": 32.078,
+  "lon": 34.91,
+  "kind": "junction",
+  "cityId": "petah_tikva"
+ },
+ {
+  "id": "yarkon_i",
+  "en": "Yarkon interchange",
+  "he": "מחלף ירקון",
+  "lat": 32.113,
+  "lon": 34.915,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "kfar_hayarok",
+  "en": "HaKfar HaYarok junction",
+  "he": "צומת הכפר הירוק",
+  "lat": 32.131,
+  "lon": 34.832,
+  "kind": "junction",
+  "cityId": "ramat_hasharon"
+ },
+ {
+  "id": "hasira",
+  "en": "HaSira interchange, Herzliya",
+  "he": "מחלף הסירה",
+  "lat": 32.163,
+  "lon": 34.824,
+  "kind": "junction",
+  "cityId": "herzliya"
+ },
+ {
+  "id": "neve_yamin",
+  "en": "Neve Yamin junction",
+  "he": "צומת נווה ימין",
+  "lat": 32.165,
+  "lon": 34.932,
+  "kind": "junction",
+  "cityId": "kfar_saba"
+ },
+ {
+  "id": "dror_j",
+  "en": "Dror junction",
+  "he": "צומת דרור",
+  "lat": 32.262,
+  "lon": 34.898,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "yanai",
+  "en": "Yanai interchange",
+  "he": "מחלף ינאי",
+  "lat": 32.376,
+  "lon": 34.87,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "havatzelet",
+  "en": "Havatzelet interchange",
+  "he": "מחלף חבצלת",
+  "lat": 32.356,
+  "lon": 34.866,
+  "kind": "junction",
+  "cityId": "netanya"
+ },
+ {
+  "id": "olga",
+  "en": "Givat Olga, Hadera",
+  "he": "מחלף אולגה",
+  "lat": 32.443,
+  "lon": 34.885,
+  "kind": "junction",
+  "cityId": "hadera"
+ },
+ {
+  "id": "rokach",
+  "en": "Rokach interchange, Tel Aviv",
+  "he": "מחלף רוקח",
+  "lat": 32.1,
+  "lon": 34.803,
+  "kind": "junction",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "halacha",
+  "en": "HaHalakha bridge, Tel Aviv",
+  "he": "מחלף ההלכה",
+  "lat": 32.09,
+  "lon": 34.8,
+  "kind": "junction",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "kibbutz_galuyot",
+  "en": "Kibbutz Galuyot interchange, Tel Aviv",
+  "he": "מחלף קיבוץ גלויות",
+  "lat": 32.05,
+  "lon": 34.781,
+  "kind": "junction",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "la_guardia",
+  "en": "La Guardia interchange, Tel Aviv",
+  "he": "מחלף לה גוארדיה",
+  "lat": 32.061,
+  "lon": 34.788,
+  "kind": "junction",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "hamedina_sq",
+  "en": "HaMedina Square, Tel Aviv",
+  "he": "כיכר המדינה",
+  "lat": 32.087,
+  "lon": 34.789,
+  "kind": "square",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "magen_david_sq",
+  "en": "Magen David Square, Tel Aviv",
+  "he": "כיכר מגן דוד",
+  "lat": 32.069,
+  "lon": 34.77,
+  "kind": "square",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "clock_sq",
+  "en": "Clock Square, Jaffa",
+  "he": "כיכר השעון",
+  "lat": 32.055,
+  "lon": 34.756,
+  "kind": "square",
+  "cityId": "jaffa"
+ },
+ {
+  "id": "gan_meir",
+  "en": "Meir Garden, Tel Aviv",
+  "he": "גן מאיר",
+  "lat": 32.073,
+  "lon": 34.773,
+  "kind": "site",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "levinsky",
+  "en": "Levinsky Park, Tel Aviv",
+  "he": "גן לוינסקי",
+  "lat": 32.058,
+  "lon": 34.777,
+  "kind": "site",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "charles_clore",
+  "en": "Charles Clore Park, Tel Aviv",
+  "he": "פארק צ'ארלס קלור",
+  "lat": 32.06,
+  "lon": 34.761,
+  "kind": "site",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "yarkon_park",
+  "en": "Yarkon Park, Tel Aviv",
+  "he": "פארק הירקון",
+  "lat": 32.1,
+  "lon": 34.81,
+  "kind": "site",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "museum_plaza",
+  "en": "Tel Aviv Museum plaza",
+  "he": "רחבת מוזיאון תל אביב",
+  "lat": 32.077,
+  "lon": 34.787,
+  "kind": "site",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "ta_court",
+  "en": "Tel Aviv District Court",
+  "he": "בית המשפט המחוזי בתל אביב",
+  "lat": 32.078,
+  "lon": 34.788,
+  "kind": "site",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "likud_hq",
+  "en": "Likud headquarters, Tel Aviv",
+  "he": "מצודת זאב",
+  "lat": 32.073,
+  "lon": 34.777,
+  "kind": "site",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "hahagana_st",
+  "en": "HaHagana station, Tel Aviv",
+  "he": "תחנת ההגנה",
+  "lat": 32.054,
+  "lon": 34.785,
+  "kind": "site",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "zion_sq",
+  "en": "Zion Square, Jerusalem",
+  "he": "כיכר ציון",
+  "lat": 31.782,
+  "lon": 35.22,
+  "kind": "square",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "safra_sq",
+  "en": "Safra Square, Jerusalem",
+  "he": "כיכר ספרא",
+  "lat": 31.78,
+  "lon": 35.224,
+  "kind": "square",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "president_res",
+  "en": "President's Residence, Jerusalem",
+  "he": "בית הנשיא",
+  "lat": 31.773,
+  "lon": 35.213,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "pmo",
+  "en": "Prime Minister's Office, Jerusalem",
+  "he": "מול משרד ראש הממשלה",
+  "lat": 31.782,
+  "lon": 35.204,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "sanhedria",
+  "en": "Sanhedria, Jerusalem",
+  "he": "צומת סנהדריה",
+  "lat": 31.799,
+  "lon": 35.22,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "givat_shaul",
+  "en": "Givat Shaul, Jerusalem",
+  "he": "צומת גבעת שאול",
+  "lat": 31.79,
+  "lon": 35.192,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "har_hotzvim",
+  "en": "Har Hotzvim, Jerusalem",
+  "he": "מחלף הר חוצבים",
+  "lat": 31.805,
+  "lon": 35.211,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "shmuel_hanavi",
+  "en": "Shmuel HaNavi St, Jerusalem",
+  "he": "צומת שמואל הנביא",
+  "lat": 31.794,
+  "lon": 35.225,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "strauss_st",
+  "en": "Strauss St, Jerusalem",
+  "he": "רחוב שטראוס",
+  "lat": 31.786,
+  "lon": 35.219,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "ramot",
+  "en": "Ramot, Jerusalem",
+  "he": "שכונת רמות",
+  "lat": 31.815,
+  "lon": 35.195,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "ramat_shlomo",
+  "en": "Ramat Shlomo, Jerusalem",
+  "he": "רמת שלמה",
+  "lat": 31.811,
+  "lon": 35.217,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "neve_yaakov",
+  "en": "Neve Yaakov, Jerusalem",
+  "he": "נווה יעקב",
+  "lat": 31.842,
+  "lon": 35.242,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "pisgat_zeev",
+  "en": "Pisgat Ze'ev, Jerusalem",
+  "he": "פסגת זאב",
+  "lat": 31.826,
+  "lon": 35.243,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "har_nof",
+  "en": "Har Nof, Jerusalem",
+  "he": "הר נוף",
+  "lat": 31.786,
+  "lon": 35.176,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "bayit_vegan",
+  "en": "Bayit VeGan, Jerusalem",
+  "he": "בית וגן",
+  "lat": 31.766,
+  "lon": 35.186,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "mahane_yehuda",
+  "en": "Mahane Yehuda, Jerusalem",
+  "he": "שוק מחנה יהודה",
+  "lat": 31.785,
+  "lon": 35.212,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "jaffa_gate",
+  "en": "Jaffa Gate, Jerusalem",
+  "he": "שער יפו",
+  "lat": 31.777,
+  "lon": 35.228,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "har_herzl",
+  "en": "Mount Herzl, Jerusalem",
+  "he": "הר הרצל",
+  "lat": 31.774,
+  "lon": 35.18,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "jeru_cbs",
+  "en": "Central Bus Station, Jerusalem",
+  "he": "התחנה המרכזית בירושלים",
+  "lat": 31.789,
+  "lon": 35.203,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "russian_compound",
+  "en": "Russian Compound, Jerusalem",
+  "he": "מגרש הרוסים",
+  "lat": 31.782,
+  "lon": 35.224,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "jeru_court",
+  "en": "Jerusalem District Court",
+  "he": "בית המשפט המחוזי בירושלים",
+  "lat": 31.787,
+  "lon": 35.23,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "silwan",
+  "en": "Silwan, Jerusalem",
+  "he": "סילוואן",
+  "lat": 31.769,
+  "lon": 35.236,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "issawiya",
+  "en": "Issawiya, Jerusalem",
+  "he": "עיסאוויה",
+  "lat": 31.799,
+  "lon": 35.246,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "harel_i",
+  "en": "Harel interchange",
+  "he": "מחלף הראל",
+  "lat": 31.799,
+  "lon": 35.148,
+  "kind": "junction",
+  "cityId": "mevaseret"
+ },
+ {
+  "id": "motza",
+  "en": "Motza interchange",
+  "he": "מחלף מוצא",
+  "lat": 31.795,
+  "lon": 35.166,
+  "kind": "junction",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "neve_ilan",
+  "en": "Neve Ilan interchange",
+  "he": "מחלף נווה אילן",
+  "lat": 31.806,
+  "lon": 35.08,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "ponevezh",
+  "en": "Ponevezh Yeshiva, Bnei Brak",
+  "he": "ישיבת פוניבז'",
+  "lat": 32.082,
+  "lon": 34.832,
+  "kind": "site",
+  "cityId": "bnei_brak"
+ },
+ {
+  "id": "ramat_bs",
+  "en": "Ramat Beit Shemesh",
+  "he": "רמת בית שמש",
+  "lat": 31.716,
+  "lon": 34.986,
+  "kind": "site",
+  "cityId": "bet_shemesh"
+ },
+ {
+  "id": "shimshon_j",
+  "en": "Shimshon junction",
+  "he": "צומת שמשון",
+  "lat": 31.78,
+  "lon": 34.99,
+  "kind": "junction",
+  "cityId": "bet_shemesh"
+ },
+ {
+  "id": "har_tuv",
+  "en": "Har Tuv junction",
+  "he": "מחלף הר טוב",
+  "lat": 31.762,
+  "lon": 34.994,
+  "kind": "junction",
+  "cityId": "bet_shemesh"
+ },
+ {
+  "id": "elah_j",
+  "en": "HaElah junction",
+  "he": "צומת האלה",
+  "lat": 31.685,
+  "lon": 34.963,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "nahshon_j",
+  "en": "Nahshon junction",
+  "he": "צומת נחשון",
+  "lat": 31.831,
+  "lon": 34.957,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "reem_j",
+  "en": "Re'em (Masmiya) junction",
+  "he": "צומת ראם",
+  "lat": 31.76,
+  "lon": 34.785,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "kanot",
+  "en": "Kanot junction",
+  "he": "צומת כנות",
+  "lat": 31.799,
+  "lon": 34.76,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "nehora",
+  "en": "Nehora junction",
+  "he": "צומת נהורה",
+  "lat": 31.617,
+  "lon": 34.703,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "gilat_j",
+  "en": "Gilat junction",
+  "he": "צומת גילת",
+  "lat": 31.33,
+  "lon": 34.655,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "lehavim_j",
+  "en": "Lehavim junction",
+  "he": "צומת להבים",
+  "lat": 31.37,
+  "lon": 34.799,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "shoket",
+  "en": "Shoket junction",
+  "he": "צומת שוקת",
+  "lat": 31.308,
+  "lon": 34.906,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "omer_j",
+  "en": "Omer junction",
+  "he": "צומת עומר",
+  "lat": 31.272,
+  "lon": 34.842,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "reger",
+  "en": "Reger junction, Beersheba",
+  "he": "צומת רגר",
+  "lat": 31.255,
+  "lon": 34.797,
+  "kind": "junction",
+  "cityId": "beer_sheva"
+ },
+ {
+  "id": "sde_teiman",
+  "en": "Sde Teiman base",
+  "he": "שדה תימן",
+  "lat": 31.287,
+  "lon": 34.723,
+  "kind": "site",
+  "cityId": null
+ },
+ {
+  "id": "shizafon",
+  "en": "Shizafon junction",
+  "he": "צומת שיזפון",
+  "lat": 30.042,
+  "lon": 35.018,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "ketura_j",
+  "en": "Ketura junction",
+  "he": "צומת קטורה",
+  "lat": 29.968,
+  "lon": 35.064,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "kerem_shalom",
+  "en": "Kerem Shalom crossing",
+  "he": "מעבר כרם שלום",
+  "lat": 31.228,
+  "lon": 34.284,
+  "kind": "site",
+  "cityId": null
+ },
+ {
+  "id": "nitzana",
+  "en": "Nitzana crossing",
+  "he": "מעבר ניצנה",
+  "lat": 30.88,
+  "lon": 34.418,
+  "kind": "site",
+  "cityId": null
+ },
+ {
+  "id": "zikim",
+  "en": "Zikim",
+  "he": "צומת זיקים",
+  "lat": 31.608,
+  "lon": 34.521,
+  "kind": "site",
+  "cityId": null
+ },
+ {
+  "id": "nir_oz",
+  "en": "Nir Oz",
+  "he": "ניר עוז",
+  "lat": 31.311,
+  "lon": 34.404,
+  "kind": "site",
+  "cityId": null
+ },
+ {
+  "id": "kfar_aza",
+  "en": "Kfar Aza",
+  "he": "כפר עזה",
+  "lat": 31.484,
+  "lon": 34.533,
+  "kind": "site",
+  "cityId": null
+ },
+ {
+  "id": "nahal_oz",
+  "en": "Nahal Oz",
+  "he": "נחל עוז",
+  "lat": 31.472,
+  "lon": 34.497,
+  "kind": "site",
+  "cityId": null
+ },
+ {
+  "id": "beeri",
+  "en": "Kibbutz Be'eri",
+  "he": "קיבוץ בארי",
+  "lat": 31.424,
+  "lon": 34.491,
+  "kind": "site",
+  "cityId": null
+ },
+ {
+  "id": "ashdod_port",
+  "en": "Ashdod Port",
+  "he": "נמל אשדוד",
+  "lat": 31.827,
+  "lon": 34.645,
+  "kind": "site",
+  "cityId": "ashdod"
+ },
+ {
+  "id": "haifa_port",
+  "en": "Haifa Port",
+  "he": "נמל חיפה",
+  "lat": 32.822,
+  "lon": 35.003,
+  "kind": "site",
+  "cityId": "haifa"
+ },
+ {
+  "id": "bat_galim",
+  "en": "Bat Galim, Haifa",
+  "he": "בת גלים",
+  "lat": 32.833,
+  "lon": 34.978,
+  "kind": "site",
+  "cityId": "haifa"
+ },
+ {
+  "id": "german_colony_h",
+  "en": "German Colony, Haifa",
+  "he": "המושבה הגרמנית בחיפה",
+  "lat": 32.818,
+  "lon": 34.988,
+  "kind": "site",
+  "cityId": "haifa"
+ },
+ {
+  "id": "carmel_center",
+  "en": "Carmel Center, Haifa",
+  "he": "מרכז הכרמל",
+  "lat": 32.806,
+  "lon": 34.986,
+  "kind": "site",
+  "cityId": "haifa"
+ },
+ {
+  "id": "kiryat_haim",
+  "en": "Kiryat Haim, Haifa",
+  "he": "קריית חיים",
+  "lat": 32.827,
+  "lon": 35.065,
+  "kind": "site",
+  "cityId": "haifa"
+ },
+ {
+  "id": "elyakim_i",
+  "en": "Elyakim interchange",
+  "he": "מחלף אליקים",
+  "lat": 32.632,
+  "lon": 35.072,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "hamovil",
+  "en": "HaMovil junction",
+  "he": "מחלף המוביל",
+  "lat": 32.755,
+  "lon": 35.234,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "alonim_j",
+  "en": "Alonim junction",
+  "he": "צומת אלונים",
+  "lat": 32.72,
+  "lon": 35.142,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "ahihud_j",
+  "en": "Ahihud junction",
+  "he": "צומת אחיהוד",
+  "lat": 32.912,
+  "lon": 35.172,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "mahanayim_j",
+  "en": "Mahanayim junction",
+  "he": "צומת מחניים",
+  "lat": 32.988,
+  "lon": 35.572,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "kadoorie_j",
+  "en": "Kadoorie junction",
+  "he": "צומת כדורי",
+  "lat": 32.7,
+  "lon": 35.404,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "meron",
+  "en": "Mount Meron (Rashbi tomb)",
+  "he": "הר מירון",
+  "lat": 32.981,
+  "lon": 35.441,
+  "kind": "site",
+  "cityId": null
+ },
+ {
+  "id": "ayalon_prison",
+  "en": "Ayalon Prison, Ramla",
+  "he": "כלא איילון",
+  "lat": 31.92,
+  "lon": 34.87,
+  "kind": "site",
+  "cityId": "ramla"
+ },
+ {
+  "id": "ofer_prison",
+  "en": "Ofer Prison",
+  "he": "כלא עופר",
+  "lat": 31.854,
+  "lon": 35.178,
+  "kind": "site",
+  "cityId": null
+ },
+ {
+  "id": "gilboa_prison",
+  "en": "Gilboa / Shata Prison",
+  "he": "כלא גלבוע",
+  "lat": 32.549,
+  "lon": 35.422,
+  "kind": "site",
+  "cityId": null
+ },
+ {
+  "id": "megiddo_prison",
+  "en": "Megiddo Prison",
+  "he": "כלא מגידו",
+  "lat": 32.573,
+  "lon": 35.19,
+  "kind": "site",
+  "cityId": null
+ },
+ {
+  "id": "hasharon_prison",
+  "en": "HaSharon / Hadarim prisons",
+  "he": "כלא השרון",
+  "lat": 32.266,
+  "lon": 34.901,
+  "kind": "site",
+  "cityId": null
+ },
+ {
+  "id": "eshel_hanasi",
+  "en": "Eshel HaNasi junction",
+  "he": "צומת אשל הנשיא",
+  "lat": 31.326,
+  "lon": 34.697,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "elad_j",
+  "en": "Elad junction",
+  "he": "צומת אלעד",
+  "lat": 32.05,
+  "lon": 34.966,
+  "kind": "junction",
+  "cityId": "elad"
+ },
+ {
+  "id": "elifelet_j",
+  "en": "Elifelet junction",
+  "he": "צומת אליפלט",
+  "lat": 32.946,
+  "lon": 35.552,
+  "kind": "junction",
+  "cityId": null
+ },
+ {
+  "id": "mevaseret_j",
+  "en": "Mevaseret junction",
+  "he": "צומת מבשרת",
+  "lat": 31.797,
+  "lon": 35.152,
+  "kind": "junction",
+  "cityId": "mevaseret"
+ },
+ {
+  "id": "beit_gamliel",
+  "en": "Beit Gamliel",
+  "he": "בית גמליאל",
+  "lat": 31.851,
+  "lon": 34.763,
+  "kind": "site",
+  "cityId": null
+ },
+ {
+  "id": "gov_complex_jeru",
+  "en": "Government complex, Jerusalem",
+  "he": "קריית הממשלה בירושלים",
+  "lat": 31.782,
+  "lon": 35.203,
+  "kind": "site",
+  "cityId": "jerusalem"
+ },
+ {
+  "id": "gov_complex_ta",
+  "en": "Government complex Tel Aviv",
+  "he": "קריית הממשלה בתל אביב",
+  "lat": 32.073,
+  "lon": 34.79,
+  "kind": "site",
+  "cityId": "tel_aviv"
+ },
+ {
+  "id": "shaul_gate",
+  "en": "Shaul Gate, HaKirya",
+  "he": "שער שאול",
+  "lat": 32.076,
+  "lon": 34.788,
+  "kind": "site",
+  "cityId": "tel_aviv"
+ }
+]

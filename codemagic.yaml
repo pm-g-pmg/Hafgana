@@ -1,0 +1,63 @@
+# Codemagic CI for the iPhone app (ios/). Android and the server are built elsewhere.
+#
+# Before the first run, in Codemagic:
+#   1. Team integrations > Developer Portal: add the App Store Connect API key
+#      and put the name you gave it below (integrations.app_store_connect).
+#   2. Environment variables, group "hafgana_ios":
+#        DEVELOPMENT_TEAM         RSCTRJY677
+#        CERTIFICATE_PRIVATE_KEY  RSA private key of the distribution
+#                                 certificate, marked Secret. A new key is fine:
+#                                 the certificate is then created from it.
+# Keys live in Codemagic only, never in this repository.
+workflows:
+  ios-testflight:
+    name: Hafgana Radar iOS -> TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      # PLACEHOLDER: the name from step 1.
+      app_store_connect: REPLACE_WITH_CODEMAGIC_INTEGRATION_NAME
+    environment:
+      groups:
+        - hafgana_ios
+      xcode: latest
+      vars:
+        XCODE_PROJECT: ios/HafganaRadar.xcodeproj
+        XCODE_SCHEME: HafganaRadar
+        BUNDLE_ID: il.hafgana.radar
+    scripts:
+      - name: Check the settings
+        script: |
+          : "${DEVELOPMENT_TEAM:?is missing from the group hafgana_ios}"
+          : "${CERTIFICATE_PRIVATE_KEY:?is missing from the group hafgana_ios}"
+      - name: Install XcodeGen
+        script: brew install xcodegen
+      - name: Generate Xcode project
+        script: |
+          cd ios
+          xcodegen generate
+      - name: Set up code signing
+        script: |
+          set -e
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+          keychain add-certificates
+          xcode-project use-profiles --project "$XCODE_PROJECT"
+      - name: Build IPA
+        script: |
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        # External testers need Beta App Review; internal testers do not.
+        # Add beta groups here once created in App Store Connect, e.g.:
+        # beta_groups:
+        #   - Internal

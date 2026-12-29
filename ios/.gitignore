@@ -1,0 +1,4 @@
+*.xcodeproj/
+DerivedData/
+HafganaRadar/Info.plist
+HafganaRadar/HafganaRadar.entitlements
