@@ -27,10 +27,12 @@ It is a thin client: the server finds the demonstrations, the phone shows them.
 - `HafganaRadar/Views`: list, details, map, sources, settings, first start
 - `HafganaRadar/Resources/places.json`: made from
   `engine/src/main/resources/places.tsv`; make it again when that file changes
+- App icon: `docs/brand/logo.svg` at 1024 px, without the rounded corners,
+  because iOS rounds them itself
 - `../codemagic.yaml`: build and upload to TestFlight; says what to set up
 
 ## Not tested yet
 
 Written and checked on Linux: never built with Xcode, never run on an iPhone.
 Look at the layout in Hebrew, the map, background alerts and the first
-Codemagic log. The app icon is the 512 px icon enlarged to 1024 px.
+Codemagic log.

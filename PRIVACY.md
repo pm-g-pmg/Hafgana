@@ -1,9 +1,13 @@
 # Hafgana Radar — Privacy Policy
 
-Last updated: 28 December 2026
+Last updated: 29 December 2026
 
 Hafgana Radar ("the app") is developed by P M G. Contact:
 peretz5gutmann@gmail.com.
+
+This policy covers the Android app and the iPhone and iPad app. Where they
+differ, the section "iPhone and iPad" says so, and it applies there instead
+of the other sections.
 
 ## What the app does
 The app checks public Israeli news sites, police and traffic channels for
@@ -64,7 +68,33 @@ provider see your IP address.
 If you optionally enter your own X (Twitter) API key, it is stored in the app's private storage, excluded from
 backup, and used only to query X as you configured.
 
-## Permissions
+## iPhone and iPad
+The iPhone and iPad app does less than the Android app:
+- It has no address search, does not read notifications from other apps, does
+  not pass destinations to Waze and does not use an X API key.
+- It gets protest reports and traffic information only from our server, or
+  from another server if you enter its address in the settings. It does not
+  download the news sites itself. Those requests contain no name, location,
+  chosen places or identifier. As with any internet connection, the server and
+  its hosting provider see your IP address. If you enter an access code for
+  another server, it is sent to that server only.
+- Your location (optional, only while you use the app) is used on your phone
+  to show distances. Your home place, watched places and alert settings stay
+  on your phone too. None of them is sent to us or to any server.
+- Alerts are worked out on your phone when iOS lets the app check in the
+  background. No push token is sent to us.
+- Maps are shown by Apple Maps. Apple receives the map area being shown and
+  handles it under its own privacy policy.
+- Settings, including an access code if you entered one, and the last list of
+  protests are stored in the app's private storage. If you use iCloud Backup
+  or back up your phone to a computer, Apple's backup can include them.
+- Links to sources open outside the app, under the privacy policy of that
+  site.
+- Permissions: location while using the app (optional) and notifications
+  (optional). You can change both in the iPhone settings.
+- Deleting the app deletes its data from the phone.
+
+## Permissions (Android)
 - Location (optional): distance to events. The app also works with a home
   city alone.
 - Notifications: alerts about nearby demonstrations.
@@ -84,7 +114,8 @@ the linked source before acting.
 
 ## Deleting your data
 Because your data stays on your phone, deleting the app or clearing its
-storage in Android settings deletes it. There is no server copy to delete;
+storage in Android settings deletes it (on an iPhone, copies in your own
+backups remain until you delete those). There is no server copy to delete;
 address searches disappear from our server's memory as described above.
 
 ## Changes
