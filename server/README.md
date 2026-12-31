@@ -23,6 +23,9 @@ Any Linux machine with 1 GB of memory, Docker, ports 80 and 443 open, and a name
 The https certificate is fetched and renewed by itself. The state is kept across restarts.
 
 ## Traffic at protests
+**No readings in Israel (checked 31 December 2026).** TomTom lists Israel as covered, but its Traffic Flow knew no road at ten points on the Ayalon,
+roads 1, 2, 4 and 6, in Haifa, Jerusalem and Beersheba (HTTP 400 "Point too far from nearest existing segment"), and its traffic tile of Tel Aviv was
+empty; the same key and request gave a live reading in Amsterdam. `/traffic` therefore shows 0 places, with the reason for each, until another provider is used.
 With a key from TomTom the server reads, about every 5 minutes, how fast the main road nearest to each live protest moves, and the app shows it.
 Only places of protests are sent to TomTom, nothing about users. Readings are kept in memory and dropped after 20 minutes (a speed from before the protest: until it is over).
 1. Make a free account at developer.tomtom.com, open the dashboard, and copy the key (or create one there with the Traffic API switched on).

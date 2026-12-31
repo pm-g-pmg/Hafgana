@@ -36,7 +36,6 @@ fun main() {
         // Beside the checks, so that neither ever waits for the other.
         if (traffic.on) launch(Dispatchers.IO) {
             if (env["TRAFFIC_SURVEY"]?.trim() == "1") traffic.survey()
-            traffic.probe()
             // The first list needs a moment.
             while (store.state.value.lastScan == 0L) delay(2_000)
             while (true) {

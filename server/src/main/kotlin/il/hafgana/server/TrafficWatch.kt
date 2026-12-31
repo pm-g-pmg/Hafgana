@@ -108,32 +108,6 @@ class TrafficWatch(private val key: String, private val dailyCap: Int, private v
     /** The message of an error answer, short and without the key, whatever it holds. */
     private fun told(body: String): String = (Regex("\"(?:error|message|detailedError|errorText)\"\\s*:\\s*\"([^\"]*)").find(body)?.groupValues?.get(1) ?: body).replace(key, "…").filter { it.isLetterOrDigit() || it in " .,:;_-/()=" }.take(120)
 
-    /** TEMPORARY: does TomTom have live roads in Israel at all, in any of its services? */
-    suspend fun probe() = withContext(Dispatchers.IO) {
-        if (!on) return@withContext
-        survey = listOf("amsterdam" to "/traffic/services/4/flowSegmentData/absolute/12/json?point=52.41072,4.84239",
-            "ayalon1" to "/traffic/services/4/flowSegmentData/absolute/12/json?point=32.07450,34.79350",
-            "ayalon2" to "/traffic/services/4/flowSegmentData/absolute/12/json?point=32.09000,34.79900",
-            "ayalon3" to "/traffic/services/4/flowSegmentData/absolute/12/json?point=32.05500,34.78700",
-            "road1" to "/traffic/services/4/flowSegmentData/absolute/12/json?point=31.99000,34.89000",
-            "road4geha" to "/traffic/services/4/flowSegmentData/absolute/12/json?point=32.09500,34.84000",
-            "road2coast" to "/traffic/services/4/flowSegmentData/absolute/12/json?point=32.32000,34.86500",
-            "road6" to "/traffic/services/4/flowSegmentData/absolute/12/json?point=32.25000,34.98000",
-            "haifa" to "/traffic/services/4/flowSegmentData/absolute/12/json?point=32.79500,35.00000",
-            "jeru_entrance" to "/traffic/services/4/flowSegmentData/absolute/12/json?point=31.78900,35.20000",
-            "beersheba" to "/traffic/services/4/flowSegmentData/absolute/12/json?point=31.25200,34.79100",
-            "orbisTileTLV" to "/maps/orbis/traffic/flow/vector/tile/12/2443/1662?apiVersion=2",
-            "orbisTileAMS" to "/maps/orbis/traffic/flow/vector/tile/12/2103/1346?apiVersion=2",
-            "tileTLV" to "/traffic/map/4/tile/flow/absolute/12/2443/1662.pbf?a=1",
-            "tileAMS" to "/traffic/map/4/tile/flow/absolute/12/2103/1346.pbf?a=1",
-            "incidentsTLV" to "/traffic/services/5/incidentDetails?bbox=34.70,31.95,34.95,32.20&timeValidityFilter=present",
-            "routeTLV" to "/routing/1/calculateRoute/32.05500,34.78700:32.10000,34.80200/json?traffic=true&computeTravelTimeFor=all",
-            "routeAMS" to "/routing/1/calculateRoute/52.41072,4.84239:52.33800,4.87000/json?traffic=true&computeTravelTimeFor=all").joinToString(" ## ") { (n, u) ->
-            synchronized(this@TrafficWatch) { used++ }
-            n + " -> " + runCatching { http.newCall(Request.Builder().url("$base$u&key=$key").build()).execute().use { a -> val b = a.peekBody(3_000_000).bytes(); val t = b.decodeToString(); "${a.code} ${b.size}B " + if (a.isSuccessful) (if ("incident" in u) "incidents=" + Regex("iconCategory").findAll(t).count() else Regex("\"(currentSpeed|freeFlowSpeed|confidence|lengthInMeters|travelTimeInSeconds|trafficDelayInSeconds|noTrafficTravelTimeInSeconds|historicTrafficTravelTimeInSeconds|liveTrafficIncidentsTravelTimeInSeconds)\"\\s*:\\s*[0-9.]+").findAll(t).map { it.value.replace("\"", "") }.distinct().take(8).joinToString(",")) else told(t) } }.getOrElse { it.javaClass.simpleName } }
-        println("Probe: $survey")
-    }
-
     /** Metres from the place to the line of the road, on a flat earth. */
     private fun distance(p: Place, line: List<Pair<Double, Double>>): Double {
         val k = cos(Math.toRadians(p.lat)) * 111_320
