@@ -86,7 +86,7 @@ class TrafficWatch(private val key: String, private val dailyCap: Int, private v
         return try {
             val text = http.newCall(Request.Builder().url("$base/traffic/services/4/flowSegmentData/absolute/12/json?key=$key&point=${"%.5f,%.5f".format(java.util.Locale.ROOT, lat, lon)}&unit=KMPH").build()).execute().use { a ->
                 // 400 is the answer where there is no road nearby.
-                if (a.code == 400) { why("no road known there"); return null }
+                if (a.code == 400) { why("no road known there (TomTom: ${told(a.peekBody(2_000).string())})"); return null }
                 if (!a.isSuccessful) throw Refused(a.code)
                 a.body!!.string()
             }
@@ -103,6 +103,17 @@ class TrafficWatch(private val key: String, private val dailyCap: Int, private v
             if (e.code in setOf(401, 403, 429)) pausedUntil = clock() + if (e.code == 429) 15 * 60_000L else 60 * 60_000L
             null
         } catch (e: Exception) { problem = "TomTom: ${e.javaClass.simpleName}"; why("request failed"); null }
+    }
+
+    /** The message of an error answer, short and without the key, whatever it holds. */
+    private fun told(body: String): String = (Regex("\"(?:error|message|detailedError|errorText)\"\\s*:\\s*\"([^\"]*)").find(body)?.groupValues?.get(1) ?: body).replace(key, "…").filter { it.isLetterOrDigit() || it in " .,:;_-/()=" }.take(120)
+
+    /** TEMPORARY: which form of the request does TomTom accept? */
+    suspend fun probe() = withContext(Dispatchers.IO) {
+        if (!on) return@withContext
+        survey = listOf("kaplan", "plugot").joinToString(" ## ") { id -> val p = Places[id]!!; id + ": " + listOf("absolute/12/json?unit=KMPH", "absolute/12/json?unit=kmph", "absolute/12/json?", "absolute/10/json?", "absolute/15/json?", "absolute/18/json?", "relative0/10/json?").joinToString(" | ") { v ->
+            synchronized(this@TrafficWatch) { used++ }
+            v + " -> " + runCatching { http.newCall(Request.Builder().url("$base/traffic/services/4/flowSegmentData/$v&point=${p.lat},${p.lon}&key=$key").build()).execute().use { a -> val b = a.peekBody(20_000).string(); "${a.code} " + if (a.isSuccessful) Regex("\"(frc|currentSpeed|freeFlowSpeed|confidence)\":\"?[A-Z0-9.]+").findAll(b).joinToString(",") { it.value.replace("\"", "") } else told(b) } }.getOrElse { it.javaClass.simpleName } } }
     }
 
     /** Metres from the place to the line of the road, on a flat earth. */
