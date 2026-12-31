@@ -54,6 +54,15 @@ class TrafficTest {
         now += 86_400_000; w.go(event("geha")); assertEquals(2, w.used, "a new day begins at zero")
         val many = watch(); asked.clear(); many.go(*all()); assertTrue(asked.size in 20..120); val first = many.list().keys; now += 5 * 60_000; many.go(*all()); assertTrue(many.list().size > first.size || first.size == 60, "those not read yet come next")
     }
+    /** 31 December 2026: three places without a measured road took every turn, and Kaplan was never asked about. */
+    @Test fun placesWithoutARoadLeaveTurnsForTheOthers() {
+        now = Instant.parse("2026-12-31T17:22:00Z").toEpochMilli(); val silent = listOf("pisgat_zeev", "karkur", "mashkan_bs"); val far = silent.map { Places[it]!! }
+        reply = { a, o -> if (far.any { kotlin.math.abs(it.lat - a) < .001 && kotlin.math.abs(it.lon - o) < .001 }) MockResponse().setResponseCode(400) else road(a, o, 12, 50) }
+        val w = watch(210); val e = (silent.map { event(it) } + event("kaplan", -22) + event("plugot", -22)).toTypedArray()
+        repeat(4) { w.go(*e); now += 5 * 60_000 }
+        assertEquals(setOf("kaplan", "plugot"), w.list().keys); assertEquals(silent.toSet(), w.gaps.keys); assertTrue("no road known there" in w.gaps["karkur"]!!)
+        w.go(event("kaplan", -40)); assertTrue(w.gaps.isEmpty(), "what is over is forgotten")
+    }
     @Test fun aRefusedKeyPausesAndIsNeverPrinted() {
         val old = System.out; val out = ByteArrayOutputStream(); System.setOut(PrintStream(out))
         try {

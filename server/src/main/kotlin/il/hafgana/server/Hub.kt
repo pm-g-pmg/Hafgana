@@ -92,7 +92,8 @@ class Hub(private val key: String = "", private val maxPhones: Int = 2_000, priv
             "<tr><td>${p.en}</td><td>${r.flow}</td><td>${if (r.flow == Flow.UNSURE || r.flow == Flow.CLOSED) "" else "${r.kmh} of ${r.clear} km/h"}</td><td>${r.age / 60} min ago</td><td><a href=\"https://www.waze.com/live-map/directions?latlng=${p.lat}%2C${p.lon}\" rel=\"noreferrer\">Waze</a></td></tr>" }
         x.responseHeaders["Content-Type"] = "text/html; charset=utf-8"
         send(x, 200, ("<!doctype html><meta name=viewport content=\"width=device-width\"><title>Traffic</title><style>body{font:16px sans-serif;margin:20px}td{padding:6px 12px 6px 0}</style><h1>Traffic at live protests</h1><p>${t.summary()}</p>" + (geocoder?.let { "<p>${it.summary()}</p>" } ?: "") +
-            (t.survey?.let { "<p>Survey: $it</p>" } ?: "") + (if (rows.isEmpty()) "<p>No live protest at a known junction or square right now.</p>" else "<table>$rows</table>") + "<p>Data: TomTom</p>").encodeToByteArray())
+            (t.survey?.let { "<p>Survey: $it</p>" } ?: "") + (if (rows.isEmpty()) (if (t.gaps.isEmpty()) "<p>No live protest at a known junction or square right now.</p>" else "<p>There are live protests, but TomTom has no usable reading for them.</p>") else "<table>$rows</table>") +
+            t.gaps.entries.joinToString("") { (id, why) -> "<p>${Places[id]!!.en}: $why</p>" } + "<p>Data: TomTom</p>").encodeToByteArray())
     }
 
     private fun events(x: HttpExchange) {

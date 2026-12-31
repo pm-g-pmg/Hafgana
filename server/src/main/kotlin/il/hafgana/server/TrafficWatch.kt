@@ -27,6 +27,11 @@ class TrafficWatch(private val key: String, private val dailyCap: Int, private v
     private val http = OkHttpClient.Builder().connectTimeout(8, TimeUnit.SECONDS).callTimeout(15, TimeUnit.SECONDS).build()
     @Volatile private var now: Map<String, Reading> = emptyMap()
     private val earlier = HashMap<String, List<Reading>>()
+    /** When each place was last asked about, with or without a usable answer. */
+    private val asked = HashMap<String, Long>()
+    /** Why a place that was asked about has no reading. For the owner. */
+    private val unusable = java.util.concurrent.ConcurrentHashMap<String, String>()
+    val gaps: Map<String, String> get() = unusable.toSortedMap()
     private var day = -1L
     @Volatile private var pausedUntil = 0L
     /** Requests made today (UTC). */
@@ -49,10 +54,12 @@ class TrafficWatch(private val key: String, private val dailyCap: Int, private v
             .groupBy({ it.first }, { it.second }).mapValues { (_, soon) -> soon.all { it } }
         synchronized(earlier) { earlier.keys.retainAll(wanted.keys.map { it.id }.toSet()) }
         now = now.filter { (id, r) -> t - r.at < STALE && wanted.keys.any { it.id == id } }
+        asked.keys.retainAll(wanted.keys.map { it.id }.toSet()); unusable.keys.retainAll(asked.keys)
         val rounds = ((DAY - t % DAY) / EVERY).coerceAtLeast(1); val left = dailyCap - used
         val calls = minOf(left.toLong(), maxOf(2L, 3L * left / rounds)).toInt()
         coroutineScope {
-            wanted.entries.sortedBy { now[it.key.id]?.at ?: 0 }.take(calls / 2).chunked(4).forEach { group ->
+            // By the last request and not by the last reading: a place without a measured road would come first for ever and leave no turn for the others.
+            wanted.entries.sortedBy { asked[it.key.id] ?: 0 }.take(calls / 2).onEach { asked[it.key.id] = t }.chunked(4).forEach { group ->
                 group.map { (p, soon) -> async(Dispatchers.IO) { if (clock() >= pausedUntil) read(p)?.let { r ->
                     synchronized(this@TrafficWatch) { now = now + (p.id to r) }
                     if (soon && r.flow != Flow.UNSURE) synchronized(earlier) { earlier[p.id] = (earlier[p.id].orEmpty() + r).takeLast(12) }
@@ -64,20 +71,22 @@ class TrafficWatch(private val key: String, private val dailyCap: Int, private v
     /** Both sides of the place are asked for, since one answer covers one direction of travel; the slower one counts. */
     private fun read(p: Place): Reading? {
         val side = 0.0004
-        val roads = listOf(side, -side).mapNotNull { d -> road(p, p.lat + d, p.lon + d) }
-        if (roads.isEmpty()) return null
+        val why = LinkedHashSet<String>()
+        val roads = listOf(side, -side).mapNotNull { d -> road(p, p.lat + d, p.lon + d) { why += it } }
+        if (roads.isEmpty()) { unusable[p.id] = why.joinToString("; "); return null }
+        unusable -= p.id
         roads.firstOrNull { it.closed }?.let { return Reading(clock(), Flow.CLOSED, 0, it.clear.roundToInt()) }
         val r = roads.filter { it.live >= LIVE }.minByOrNull { it.kmh / it.clear } ?: return Reading(clock(), Flow.UNSURE, 0, 0)
         val x = r.kmh / r.clear
         return Reading(clock(), if (x < 0.4) Flow.JAM else if (x < 0.7) Flow.SLOW else Flow.NORMAL, r.kmh.roundToInt(), r.clear.roundToInt())
     }
 
-    private fun road(p: Place, lat: Double, lon: Double): Road? {
-        synchronized(this) { if (used >= dailyCap || clock() < pausedUntil) return null; used++ }
+    private fun road(p: Place, lat: Double, lon: Double, why: (String) -> Unit = {}): Road? {
+        synchronized(this) { if (used >= dailyCap || clock() < pausedUntil) { why("not asked: limit or pause"); return null }; used++ }
         return try {
             val text = http.newCall(Request.Builder().url("$base/traffic/services/4/flowSegmentData/absolute/12/json?key=$key&point=${"%.5f,%.5f".format(java.util.Locale.ROOT, lat, lon)}&unit=KMPH").build()).execute().use { a ->
                 // 400 is the answer where there is no road nearby.
-                if (a.code == 400) return null
+                if (a.code == 400) { why("no road known there"); return null }
                 if (!a.isSuccessful) throw Refused(a.code)
                 a.body!!.string()
             }
@@ -86,14 +95,14 @@ class TrafficWatch(private val key: String, private val dailyCap: Int, private v
             val line = (o["coordinates"] as? JsonObject)?.get("coordinate")?.jsonArray.orEmpty().map { c -> c.jsonObject.getValue("latitude").jsonPrimitive.double to c.jsonObject.getValue("longitude").jsonPrimitive.double }
             problem = null
             // The nearest road it knows may be a different one altogether.
-            if (line.isNotEmpty() && distance(p, line) > NEAR) return null
-            val clear = number("freeFlowSpeed")?.takeIf { it > 0 } ?: return null
-            Road(number("currentSpeed") ?: return null, clear, number("confidence") ?: 0.0, o["roadClosure"]?.jsonPrimitive?.booleanOrNull == true)
+            if (line.isNotEmpty()) distance(p, line).let { if (it > NEAR) { why("nearest road ${it.roundToInt()} m away"); return null } }
+            val clear = number("freeFlowSpeed")?.takeIf { it > 0 } ?: run { why("no speeds"); return null }
+            Road(number("currentSpeed") ?: run { why("no speeds"); return null }, clear, number("confidence") ?: 0.0, o["roadClosure"]?.jsonPrimitive?.booleanOrNull == true)
         } catch (e: Refused) {
-            problem = when (e.code) { 401, 403 -> "TomTom refuses the key (HTTP ${e.code})"; 429 -> "TomTom: too many requests (HTTP 429)"; else -> "TomTom: HTTP ${e.code}" }
+            problem = when (e.code) { 401, 403 -> "TomTom refuses the key (HTTP ${e.code})"; 429 -> "TomTom: too many requests (HTTP 429)"; else -> "TomTom: HTTP ${e.code}" }; why("request failed")
             if (e.code in setOf(401, 403, 429)) pausedUntil = clock() + if (e.code == 429) 15 * 60_000L else 60 * 60_000L
             null
-        } catch (e: Exception) { problem = "TomTom: ${e.javaClass.simpleName}"; null }
+        } catch (e: Exception) { problem = "TomTom: ${e.javaClass.simpleName}"; why("request failed"); null }
     }
 
     /** Metres from the place to the line of the road, on a flat earth. */
@@ -121,7 +130,7 @@ class TrafficWatch(private val key: String, private val dailyCap: Int, private v
     }
 
     private fun newDay(t: Long) = synchronized(this) { if (t / DAY != day) { day = t / DAY; used = 0 } }
-    fun summary() = list().values.let { l -> "traffic: ${l.size} places, ${l.count { it.flow != Flow.UNSURE }} with live data, ${l.count { it.held }} jammed or closed; $used requests today" + problem?.let { "; $it" }.orEmpty() }
+    fun summary() = list().values.let { l -> "traffic: ${l.size} places, ${l.count { it.flow != Flow.UNSURE }} with live data, ${l.count { it.held }} jammed or closed" + (if (unusable.isEmpty()) "" else ", ${unusable.size} without a usable road") + "; $used requests today" + problem?.let { "; $it" }.orEmpty() }
 
     companion object {
         const val EVERY = 5 * 60_000L

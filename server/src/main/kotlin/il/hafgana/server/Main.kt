@@ -39,7 +39,7 @@ fun main() {
             // The first list needs a moment.
             while (store.state.value.lastScan == 0L) delay(2_000)
             while (true) {
-                try { withTimeoutOrNull(TrafficWatch.EVERY) { traffic.round(store.state.value.events) }; println("${Instant.now()} ${traffic.summary()}") }
+                try { withTimeoutOrNull(TrafficWatch.EVERY) { traffic.round(store.state.value.events) }; println("${Instant.now()} ${traffic.summary()}" + traffic.gaps.entries.joinToString("") { (id, why) -> " | $id: $why" }) }
                 catch (e: CancellationException) { throw e } catch (e: Exception) { println("Traffic failed: ${e.javaClass.simpleName}") }
                 delay(TrafficWatch.EVERY)
             }
