@@ -13,6 +13,11 @@ services:
         sync: false
       - key: TOMTOM_KEY
         sync: false
+      # For "Is it still there?", see server/README.md
+      - key: PLAY_PROJECT_NUMBER
+        sync: false
+      - key: PLAY_INTEGRITY_KEY
+        sync: false
       # Below the free monthly allowances of TomTom, see server/README.md
       - key: TOMTOM_DAILY_CAP
         value: "600"

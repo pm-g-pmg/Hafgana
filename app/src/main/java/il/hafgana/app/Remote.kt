@@ -4,6 +4,7 @@ import il.hafgana.engine.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.*
 import okhttp3.*
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -17,7 +18,7 @@ import kotlin.coroutines.resumeWithException
 
 /**
  * Reads the list from the server. Nothing about the user is sent with it: no place, no settings, only the version of the list held here.
- * The one exception is [addresses], which sends the text typed into the address search. It is not kept or logged here.
+ * The exceptions are [addresses], which sends the text typed into the address search (not kept or logged here), and [answer], which sends what the user says about a protest.
  */
 class Remote(private val store: Store, private val clock: () -> Long = System::currentTimeMillis) {
     private val http = OkHttpClient.Builder().connectTimeout(12, TimeUnit.SECONDS).build()
@@ -73,6 +74,22 @@ class Remote(private val store: Store, private val clock: () -> Long = System::c
                 Found.Places(json.decodeFromString<AddressList>(Scanner.capped(res.body!!.byteStream()).decodeToString()).places.filter { it.lat in 29.0..34.0 && it.lon in 34.0..36.5 && it.label.isNotBlank() }.take(8).map { it.copy(label = it.label.take(120)) })
             } }
         } catch (e: IOException) { if (e is HttpError && e.code == 429) Found.Full else Found.Failed }
+    }
+
+    /** What people at protests say, or null when the server does not tell. An older server has no such page. */
+    suspend fun answers(): AnswerList? {
+        val s = store.settings.value; val base = address(s.server) ?: return null
+        return try {
+            withContext(Dispatchers.IO) { ask("$base/v1/answers", s.serverCode, 0) { res ->
+                json.decodeFromString<AnswerList>(Scanner.capped(res.body!!.byteStream()).decodeToString()).let { l -> l.copy(places = l.places.entries.take(500).filter { (_, a) -> a.there in 0..100_000 && a.over in 0..100_000 && a.age >= 0 }.associate { it.key to it.value }) }
+            } }
+        } catch (e: IOException) { null }
+    }
+    suspend fun answer(p: AnswerPost): AtProtest.Result {
+        val s = store.settings.value; val base = address(s.server) ?: return AtProtest.Result.Failed
+        return try {
+            withContext(Dispatchers.IO) { ask("$base/v1/answer", s.serverCode, 0, json.encodeToString(p).toRequestBody("application/json".toMediaType())) { res -> AtProtest.Result.Thanks(json.decodeFromString<Answers>(Scanner.capped(res.body!!.byteStream()).decodeToString())) } }
+        } catch (e: IOException) { when ((e as? HttpError)?.code) { 403 -> AtProtest.Result.NotConfirmed; 409 -> AtProtest.Result.NotLive; 429 -> AtProtest.Result.TooMany; else -> AtProtest.Result.Failed } }
     }
 
     private suspend fun get(url: String, key: String, wait: Int): Pair<Snapshot?, Long> = ask(url, key, wait) { res ->

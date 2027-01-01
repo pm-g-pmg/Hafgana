@@ -144,6 +144,36 @@ class ShotsTest {
         rule.onNodeWithText("Heavy traffic").assertExists(); rule.onNodeWithText("Before the protest: 71 km/h", substring = true).assertExists(); shot("traffic_en")
         he = true; rule.waitForIdle(); rule.onNodeWithText("פקק כבד").assertExists(); shot("traffic_he")
     }
+    private val said = mutableListOf<Boolean>(); private var reply: AtProtest.Result = AtProtest.Result.Thanks(Answers(3, 0))
+    private fun crowd(a: Answers?, on: Boolean = true) = Crowd(if (a == null) emptyMap() else mapOf("geha" to AnswersNow(a, System.currentTimeMillis() - 240_000)), if (on) ({ _, _, t -> said += t; reply }) else null)
+    private fun toPanel() = rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("not confirmed", substring = true) or hasText("לא מאומת", substring = true))
+    @Test fun isItStillThere() {
+        var he by mutableStateOf(false); var c by mutableStateOf(crowd(null, false)); val now = Sample.now
+        shadowOf(rule.activity.application).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION)
+        rule.setContent { HafganaTheme(he) { CompositionLocalProvider(LocalCrowd provides c) { DetailScreen(Sample.geha, store, now) {} } } }
+        rule.onNodeWithText("Still there").assertDoesNotExist()
+        c = crowd(null); rule.waitForIdle(); toPanel(); rule.onNodeWithText("Is it still there?").assertExists(); shot("answers_ask_en")
+        rule.onNodeWithText("Still there").performClick(); rule.waitForIdle(); Assert.assertTrue("explained first", said.isEmpty()); Shots.take("answers_explain_en"); rule.onNodeWithText("Cancel").performClick(); rule.waitForIdle(); Assert.assertTrue(said.isEmpty() && store.settings.value.answerSeed.isEmpty())
+        rule.onNodeWithText("It's over").performClick(); rule.waitForIdle(); rule.onNodeWithText("Agree and answer").performClick(); rule.waitForIdle(); Assert.assertEquals(listOf(false), said); rule.onNodeWithText("Thank you!", substring = true).assertExists()
+        reply = AtProtest.Result.TooFar; rule.onNodeWithText("Still there").performClick(); rule.waitForIdle(); Assert.assertEquals(listOf(false, true), said); rule.onNodeWithText("within about 1 km", substring = true).assertExists()
+        c = crowd(Answers(4, 1)); rule.waitForIdle(); toPanel(); rule.onNodeWithText("Users say it's still there").assertExists(); rule.onNodeWithText("Still there: 4 · It's over: 1", substring = true).assertExists(); shot("answers_there_en")
+        he = true; c = crowd(Answers(1, 3)); rule.waitForIdle(); toPanel(); rule.onNodeWithText("משתמשים: ההפגנה הסתיימה").assertExists(); shot("answers_over_he")
+        store.edit { it.copy(answerSeed = "") }; rule.onNodeWithText("עדיין שם").performClick(); rule.waitForIdle(); Shots.take("answers_explain_he"); rule.onNodeWithText("ביטול").performClick()
+    }
+    @Test fun withoutThePermissionNothingIsSent() {
+        store.edit { it.copy(answerSeed = "a") }; rule.setContent { HafganaTheme(false) { CompositionLocalProvider(LocalCrowd provides crowd(null)) { DetailScreen(Sample.geha, store, Sample.now) {} } } }
+        toPanel(); rule.onNodeWithText("Still there").performClick(); rule.waitForIdle(); Assert.assertTrue(said.isEmpty())
+    }
+    @Test fun farAwayOnlyTheAnswersAreShown() {
+        val eilat = Places["eilat"]!!; store.edit { it.copy(useGps = true) }; store.update { it.copy(gpsLat = eilat.lat, gpsLon = eilat.lon, gpsAt = Sample.now.toEpochMilli()) }; var c by mutableStateOf(crowd(null))
+        rule.setContent { HafganaTheme(false) { CompositionLocalProvider(LocalCrowd provides c) { DetailScreen(Sample.geha, store, Sample.now) {} } } }
+        rule.waitForIdle(); rule.onNodeWithText("Is it still there?").assertDoesNotExist(); c = crowd(Answers(2, 0)); rule.waitForIdle(); toPanel(); rule.onNodeWithText("Users say it's still there").assertExists(); rule.onNodeWithText("It's over").assertDoesNotExist()
+    }
+    @Test fun answersOnCards() {
+        var c by mutableStateOf(crowd(Answers(2, 0))); rule.setContent { HafganaTheme(false) { CompositionLocalProvider(LocalCrowd provides c, LocalTraffic provides roads()) { EventCard(Sample.geha, Sample.now, null) {} } } }
+        rule.onNodeWithText("Users say it's still there").assertExists(); shot("answers_card"); c = crowd(Answers(0, 2)); rule.waitForIdle(); rule.onNodeWithText("Users", substring = true).assertDoesNotExist()
+        Assert.assertEquals("Users: unclear if still there", AnswerWords.title(Answers(0, 2), false))
+    }
     @Test fun theWayToADestination() {
         var he by mutableStateOf(false); var to by mutableStateOf("jerusalem"); val b = Places["bnei_brak"]!!
         rule.setContent { HafganaTheme(he) { CompositionLocalProvider(LocalTraffic provides roads()) { TripResult(Sample.several, Settings(homeCity = "bnei_brak"), Here(b.lat, b.lon), goal(Places[to]!!, he), Sample.now, {}, {}, {}) } } }

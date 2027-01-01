@@ -44,6 +44,8 @@ data class Settings(
     val serverUrl: String = "",
     val serverKey: String = "",
     val onboarded: Boolean = false,
+    /** Random, made when the user first agreed to answer "Is it still there?"; empty = not agreed. Never sent itself, see [AnswerPost.phone]. */
+    val answerSeed: String = "",
 ) {
     /** The server in use. Only an address the user entered is saved, so people who update get the default as well. */
     val server get() = serverUrl.ifEmpty { standardServer }

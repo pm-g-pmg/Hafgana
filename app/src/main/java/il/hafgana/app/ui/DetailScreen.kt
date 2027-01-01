@@ -39,7 +39,7 @@ fun DetailScreen(e: ProtestEvent, store: Store, now: Instant, back: () -> Unit) 
         // Phones without a map app show the place in the browser.
         if (runCatching { c.startActivity(geo) }.isFailure) Actions.open(c, "https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}", he)
     }
-    val road = trafficAt(e, now)
+    val road = trafficAt(e, now); val answers = LocalCrowd.current.send != null
     val reports = remember(e.sources) { e.sources.sortedByDescending { it.published } }
     var all by remember(e.id) { mutableStateOf(false) }
     Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
@@ -61,6 +61,7 @@ fun DetailScreen(e: ProtestEvent, store: Store, now: Instant, back: () -> Unit) 
                     if (place == null) Do(R.drawable.ic_share, t("Share", "שתף"), false, Modifier.weight(1f)) { Actions.share(c, e, he) }
                 }
             }
+            if (place != null && place.kind != "city" && status == Status.LIVE && answers) item("answers") { AnswerPanel(e, place, store, surelyFar(s, st, e, now.toEpochMilli()), now, wide) }
             if (road != null) item("traffic") { TrafficPanel(road, now, wide) }
             item("facts") {
                 val none = t("Not stated", "לא צוין")

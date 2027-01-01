@@ -62,6 +62,7 @@ fun EventCard(e: ProtestEvent, now: Instant, here: Here?, open: () -> Unit) {
                 if (e.organizers.isNotEmpty()) Meta(R.drawable.ic_people, Words.who(e, he), Modifier.padding(top = 2.dp))
                 FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(6.dp)) {
                     TrafficBadge(e, now)
+                    AnswerBadge(e, now)
                     if (e.legal != Legal.NOT_STATED) Badge(e.legal.icon, e.legal.label(he), e.legal.tone())
                     if (e.roads.isNotEmpty()) Meta(R.drawable.ic_road, (if (he) "כביש " else "Road ") + e.roads.joinToString(", "), Modifier.padding(vertical = 3.dp))
                     Meta(e.confidence.icon, e.confidence.short(he), Modifier.padding(vertical = 3.dp))

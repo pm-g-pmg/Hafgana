@@ -11,7 +11,7 @@ android {
     compileSdk = 36
     buildToolsVersion = "36.0.0"
     // Every upload to Google Play needs a higher versionCode than the one before. On Play so far: 5 (2.2).
-    defaultConfig { applicationId = "il.hafgana.radar"; minSdk = 26; targetSdk = 36; versionCode = 7; versionName = "2.4" }
+    defaultConfig { applicationId = "il.hafgana.radar"; minSdk = 26; targetSdk = 36; versionCode = 8; versionName = "2.5" }
     signingConfigs {
         if (keys.isNotEmpty()) create("release") {
             storeFile = rootProject.file(keys.getProperty("storeFile")); storePassword = keys.getProperty("storePassword")
@@ -37,6 +37,7 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("com.google.android.play:integrity:1.7.0")
     testImplementation(kotlin("test-junit"))
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")

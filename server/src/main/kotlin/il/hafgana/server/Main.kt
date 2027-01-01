@@ -26,13 +26,17 @@ fun main() {
     val traffic = TrafficWatch(env["TOMTOM_KEY"].orEmpty().trim(), number("TOMTOM_DAILY_CAP", 600, 0..200_000))
     // Free at TomTom: 20,000 Geocoding and 2,500 Search requests a month; see server/README.md.
     val geocoder = Geocoder(env["TOMTOM_KEY"].orEmpty().trim(), number("GEOCODING_DAILY_CAP", 600, 0..200_000), number("SEARCH_DAILY_CAP", 80, 0..200_000))
-    val hub = Hub(env["ACCESS_KEY"].orEmpty().trim(), traffic = traffic, geocoder = geocoder)
+    val integrity = Integrity(env["PLAY_INTEGRITY_KEY"].orEmpty().trim(), env["PLAY_PROJECT_NUMBER"].orEmpty().trim())
+    val crowd = Crowd(integrity, env["USER_ANSWERS"]?.trim()?.lowercase() != "off")
+    val hub = Hub(env["ACCESS_KEY"].orEmpty().trim(), traffic = traffic, geocoder = geocoder, crowd = crowd)
     hub.publish(store.state.value)
     val port = hub.start(number("PORT", 8080, 1..65_535))
     val quick = number("SCAN_SECONDS", 60, 30..900) * 1000L; val full = maxOf(quick, number("FULL_SECONDS", 300, 300..3600) * 1000L)
     val scanner = Scanner(store, File(data, "cache"), budgetMs = 240_000, callSeconds = 75)
     println("Listening on port $port; ${Catalog.sourceCount} sources; X ${if (x.token.isEmpty()) "off" else "on, at most ${x.dailyCap} posts a day"}; traffic ${if (traffic.on) "on" else "off"}")
     runBlocking {
+        // A project that was just linked can take a while, so a failed trial is repeated.
+        if (integrity.configured) launch(Dispatchers.IO) { while (true) { if (!integrity.ready) { integrity.trial(); println(crowd.summary()) }; delay(5 * 60_000L) } }
         // Beside the checks, so that neither ever waits for the other.
         if (traffic.on) launch(Dispatchers.IO) {
             if (env["TRAFFIC_SURVEY"]?.trim() == "1") traffic.survey()
